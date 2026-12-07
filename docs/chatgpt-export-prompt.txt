@@ -1,0 +1,21 @@
+Export my complete current gym plan as a single valid JSON object for Steady Gym. Return only JSON, without Markdown fences. Use my previous export as the starting point.
+
+Preserve every existing exercise id when the underlying exercise is unchanged, including when you rename it or move it to another day. Give truly different exercises new stable lowercase_snake_case IDs. Preserve explicit alternative IDs as well. Do not reuse an ID for an unrelated movement.
+
+Use schema_version "1.0.0", a descriptive title, and prescription_label describing the current stage (for example "Week 3"). Include all workout days in workouts; this is a complete replacement of the current routine, not a patch. Each day must be unique and spelled monday through sunday in lowercase. Keep exercises in execution order.
+
+Each workout needs:
+- day, label, focus
+- exercises array
+- optional cardio object with type, minutes (string), intensity
+
+Each exercise needs:
+- id and name
+- prescription: { "working_sets": 2, "reps": "10-12", "rest_seconds": 90, "per_arm": false }
+- technique_cues with concise practical instructions
+- alternatives array; each alternative has id, name, optional reason, notes and video_url
+- optional video_url: a real HTTPS video or demonstration-page link. Do not invent URLs; omit it when unknown.
+
+Use integer working_sets from 1 to 30 and integer rest_seconds from 0 to 1800. Reps are text such as "10" or "10-12". Alternatives are substitutions, not additional prescribed exercises. Numeric prescription values must reflect the current requested stage. The older week_2 prescription field remains supported but prescription takes precedence.
+
+Retain relevant session_template, effort_week_2, week_progression, progression_rule, source, schedule and other explanatory metadata. The app displays week_progression as guidance and does not automatically apply it. Do not include workout logs, personal machine photos or backup data in this plan export.

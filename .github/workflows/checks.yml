@@ -1,0 +1,33 @@
+name: Source checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-checks:
+    name: Privacy, build, unit tests and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check public files
+        run: |
+          python3 scripts/test-public-files.py
+          python3 scripts/check-public-files.py
+      - name: Verify generated catalogue
+        run: |
+          python3 scripts/build-catalog.py
+          git diff --exit-code -- app/src/main/assets/exercise_catalog.json
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android build packages
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build, test and lint
+        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --no-daemon

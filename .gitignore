@@ -1,0 +1,74 @@
+# Gradle, Kotlin, and generated Android build files
+.gradle/
+.kotlin/
+**/build/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.hprof
+captures/
+
+# Project-local SDK, JDK, emulator data, caches, and release archives
+/.tooling/
+/dist/
+local.properties
+
+# Android Studio / IntelliJ and local editor settings
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+*~
+
+# Signing keys and local credentials
+*.jks
+*.keystore
+keystore.properties
+key.properties
+signing.properties
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Python helper-script caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Operating-system metadata
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+
+# Private plans, runtime records, and historical local verification artifacts
+/gym_training_plan.json
+/.private/
+/private/
+/backups/
+/exports/
+/photos/
+/docs/screenshots/
+/docs/android-*.txt
+/docs/timer-*.txt
+/docs/legacy-backups-*.txt
+/docs/process-recovery-*.txt
+/docs/upgrade-*.txt
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.zip
+*.log
+*.pem
+*.p12
+*.pfx
+/.aws/
+/.ssh/

@@ -1,0 +1,523 @@
+{
+  "schema_version": "1.0.0",
+  "title": "Six-day example routine",
+  "source": "Repository example for demonstrating plan import and exercise logging. Replace it with a suitable personal plan before training.",
+  "schedule": {
+    "training_days": [
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday",
+      "saturday"
+    ],
+    "rest_day": "sunday",
+    "split": "Chest + Triceps / Back + Biceps / Legs + Shoulders repeated twice"
+  },
+  "session_template": {
+    "warmup_minutes": "5",
+    "first_compound_practice_sets": "Example setup: warm-up sets are separate from working sets.",
+    "cooldown_minutes": "5"
+  },
+  "effort_week_2": {
+    "notes": "Example targets only. Import a plan appropriate to the person using the app."
+  },
+  "workouts": [
+    {
+      "day": "monday",
+      "label": "Chest + Triceps A",
+      "focus": "Basic pressing movements and triceps strength",
+      "exercises": [
+        {
+          "id": "machine_chest_press",
+          "name": "Machine chest press",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Set handles near mid-chest; back on pad.",
+          "alternatives": []
+        },
+        {
+          "id": "incline_dumbbell_press",
+          "name": "Incline dumbbell press",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Bench around 15-30 degrees; wrists straight; lower slowly.",
+          "alternatives": []
+        },
+        {
+          "id": "cable_chest_fly",
+          "name": "Cable chest fly",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Slight elbow bend; draw hands together in front of chest.",
+          "alternatives": []
+        },
+        {
+          "id": "rope_triceps_pushdown",
+          "name": "Rope triceps pushdown",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Elbows by sides; move forearms, not torso.",
+          "alternatives": []
+        },
+        {
+          "id": "overhead_cable_triceps_extension",
+          "name": "Overhead cable triceps extension",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Upper arms relatively stationary; avoid excessive arch.",
+          "alternatives": []
+        }
+      ],
+      "cardio": {
+        "type": "Example cardio activity",
+        "minutes": "5",
+        "intensity": "Example only"
+      }
+    },
+    {
+      "day": "tuesday",
+      "label": "Back + Biceps A",
+      "focus": "Back width, rowing mechanics and biceps",
+      "exercises": [
+        {
+          "id": "lat_pulldown",
+          "name": "Lat pulldown",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Pull to upper chest; keep torso largely upright.",
+          "alternatives": []
+        },
+        {
+          "id": "seated_cable_row",
+          "name": "Seated cable row",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Pull toward lower ribs with stable torso.",
+          "alternatives": []
+        },
+        {
+          "id": "straight_arm_cable_pulldown",
+          "name": "Straight-arm cable pulldown",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Slight elbow bend; pull cable down toward thighs.",
+          "alternatives": [
+            {
+              "name": "Machine pullover",
+              "notes": "Not the same as a conventional lat pulldown machine."
+            },
+            {
+              "name": "Dumbbell pullover",
+              "notes": "Use a flat bench and a comfortable shoulder range."
+            },
+            {
+              "name": "Single-arm cable lat pulldown",
+              "notes": "More elbow flexion and biceps involvement than straight-arm pulldown."
+            }
+          ]
+        },
+        {
+          "id": "dumbbell_biceps_curl",
+          "name": "Dumbbell biceps curl",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Avoid swinging; elbows close to sides.",
+          "alternatives": []
+        },
+        {
+          "id": "hammer_curl",
+          "name": "Hammer curl",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Neutral grip; keep upper arm steady.",
+          "alternatives": []
+        }
+      ],
+      "cardio": {
+        "type": "Example cardio activity",
+        "minutes": "5",
+        "intensity": "Example only"
+      }
+    },
+    {
+      "day": "wednesday",
+      "label": "Legs + Shoulders A",
+      "focus": "Quads, hamstrings and shoulder pressing",
+      "exercises": [
+        {
+          "id": "leg_press",
+          "name": "Leg press",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Keep pelvis and lower back in contact with pad; do not force excessive depth.",
+          "alternatives": []
+        },
+        {
+          "id": "seated_leg_curl",
+          "name": "Seated leg curl",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Adjust pads; avoid lifting hips.",
+          "alternatives": []
+        },
+        {
+          "id": "leg_extension",
+          "name": "Leg extension",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Move smoothly, without jerking.",
+          "alternatives": []
+        },
+        {
+          "id": "seated_dumbbell_shoulder_press",
+          "name": "Seated dumbbell shoulder press",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Back supported, comfortable overhead range.",
+          "alternatives": []
+        },
+        {
+          "id": "dumbbell_lateral_raise",
+          "name": "Dumbbell lateral raise",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Light weights; avoid momentum.",
+          "alternatives": []
+        }
+      ],
+      "cardio": {
+        "type": "Example cardio activity",
+        "minutes": "5",
+        "intensity": "Example only"
+      }
+    },
+    {
+      "day": "thursday",
+      "label": "Chest + Triceps B",
+      "focus": "Dumbbell pressing, upper chest and complementary triceps work",
+      "exercises": [
+        {
+          "id": "flat_dumbbell_bench_press",
+          "name": "Flat dumbbell bench press",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Feet planted; lower under control.",
+          "alternatives": []
+        },
+        {
+          "id": "incline_chest_press_machine",
+          "name": "Incline chest press machine",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Adjust seat for comfortable upper-chest pressing path.",
+          "alternatives": []
+        },
+        {
+          "id": "pec_deck_fly",
+          "name": "Pec deck fly",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Controlled fly; do not force shoulder range.",
+          "alternatives": []
+        },
+        {
+          "id": "straight_bar_triceps_pushdown",
+          "name": "Straight-bar triceps pushdown",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Elbows tucked, wrists neutral.",
+          "alternatives": []
+        },
+        {
+          "id": "overhead_dumbbell_triceps_extension",
+          "name": "Overhead dumbbell triceps extension",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Final chosen exercise in place of originally listed single-arm cable triceps extension; comfortable overhead range.",
+          "alternatives": [
+            {
+              "name": "Overhead cable triceps extension"
+            }
+          ]
+        }
+      ],
+      "cardio": {
+        "type": "Example cardio activity",
+        "minutes": "5",
+        "intensity": "Example only"
+      }
+    },
+    {
+      "day": "friday",
+      "label": "Back + Biceps B",
+      "focus": "Mid-back, upper back and biceps",
+      "exercises": [
+        {
+          "id": "chest_supported_row",
+          "name": "Chest-supported row",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Chest on support; pull elbows backward without shrugging.",
+          "alternatives": []
+        },
+        {
+          "id": "neutral_grip_lat_pulldown",
+          "name": "Neutral-grip lat pulldown",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Neutral grip; pull elbows toward ribs.",
+          "alternatives": []
+        },
+        {
+          "id": "reverse_pec_deck",
+          "name": "Reverse pec deck",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Rear-deltoid fly pattern; arms open out to sides.",
+          "alternatives": [
+            {
+              "name": "Cable reverse fly"
+            },
+            {
+              "name": "Bent-over dumbbell reverse fly"
+            },
+            {
+              "name": "Cable face pull"
+            }
+          ]
+        },
+        {
+          "id": "preacher_curl_machine",
+          "name": "Preacher curl machine",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Upper arms on angled pad; controlled lowering. Gym machine identified as Sterling SL702 Biceps Curl.",
+          "alternatives": []
+        },
+        {
+          "id": "cross_body_hammer_curl",
+          "name": "Cross-body hammer curl",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": true
+          },
+          "technique_cues": "Neutral grip; curl diagonally toward opposite shoulder without rotating wrist or swinging torso.",
+          "alternatives": [
+            {
+              "name": "Regular hammer curl"
+            },
+            {
+              "name": "Cable biceps curl"
+            }
+          ]
+        }
+      ],
+      "cardio": {
+        "type": "Example cardio activity",
+        "minutes": "5",
+        "intensity": "Example only"
+      }
+    },
+    {
+      "day": "saturday",
+      "label": "Legs + Shoulders B",
+      "focus": "Hamstrings, glutes, calves and shoulders",
+      "exercises": [
+        {
+          "id": "dumbbell_romanian_deadlift",
+          "name": "Dumbbell Romanian deadlift",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Hinge hips back with slightly bent knees; neutral spine. Have a trainer check technique.",
+          "alternatives": []
+        },
+        {
+          "id": "hack_squat_or_leg_press",
+          "name": "Hack squat or leg press",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Either machine; keep back supported and movement controlled.",
+          "alternatives": [
+            {
+              "name": "Leg press"
+            },
+            {
+              "name": "Hack squat"
+            }
+          ]
+        },
+        {
+          "id": "standing_calf_raise",
+          "name": "Standing calf raise",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Rise onto toes, lower slowly; no bouncing.",
+          "alternatives": []
+        },
+        {
+          "id": "machine_shoulder_press",
+          "name": "Machine shoulder press",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": false
+          },
+          "technique_cues": "Adjust seat; press smoothly without excessive arch.",
+          "alternatives": []
+        },
+        {
+          "id": "cable_lateral_raise",
+          "name": "Cable lateral raise",
+          "week_2": {
+            "working_sets": 2,
+            "reps": "10-12",
+            "rest_seconds": 90,
+            "per_arm": true
+          },
+          "technique_cues": "To shoulder height; control motion.",
+          "alternatives": []
+        }
+      ],
+      "cardio": {
+        "type": "Example cardio activity",
+        "minutes": "5",
+        "intensity": "Example only"
+      }
+    }
+  ],
+  "week_progression": [
+    {
+      "week": 2,
+      "instruction": "Example stage 2: import revised targets when needed; this text does not change set targets automatically."
+    },
+    {
+      "week": 3,
+      "instruction": "Example stage 3: import revised targets when needed; this text does not change set targets automatically."
+    },
+    {
+      "week": 4,
+      "instruction": "Example stage 4: import revised targets when needed; this text does not change set targets automatically."
+    },
+    {
+      "week": 5,
+      "instruction": "Example stage 5: import revised targets when needed; this text does not change set targets automatically."
+    },
+    {
+      "week": 6,
+      "instruction": "Example stage 6: import revised targets when needed; this text does not change set targets automatically."
+    }
+  ],
+  "progression_rule": "Example guidance: target changes are manual or supplied through a new plan import."
+}
