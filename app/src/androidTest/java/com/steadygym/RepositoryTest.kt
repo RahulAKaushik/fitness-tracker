@@ -214,5 +214,41 @@ class RepositoryTest {
         assertEquals(id, repo.read().active!!.id); assertEquals(custom, repo.read().customExercises.single().id)
         assertEquals(com.steadygym.model.AppPreferences(), repo.read().preferences)
     }
-
+    @Test fun startingOnAFreshDatabaseSeedsTheExamplePlanWithoutAPriorRead() {
+        repo.close(); context.deleteDatabase("steady-gym.db")
+        repo = GymRepository(context)
+        val id = repo.start("monday") // no read() first: start has to find or seed the plan itself
+        val state = repo.read()
+        assertEquals(id, state.active!!.id); assertEquals("monday", state.active!!.day)
+        assertEquals(state.plan.raw, state.active!!.planJson)
+    }
+    @Test fun startingADayWithoutAWorkoutIsRejectedAndCreatesNoSession() {
+        assertThrows(NoSuchElementException::class.java) { repo.start("sunday") } // the example plan rests on Sunday
+        assertNull(repo.read().active); assertTrue(repo.read().sessions.isEmpty())
+    }
+    @Test fun finishedWorkoutsRejectNewSetsAndMissingWorkoutsAreRejected() {
+        val id = repo.start("monday")
+        repo.saveSet(id, "machine_chest_press", "Press", "machine_chest_press", null, 20.0, 10)
+        repo.finish(id)
+        assertThrows(IllegalArgumentException::class.java) { repo.saveSet(id, "machine_chest_press", "Press", "machine_chest_press", null, 20.0, 10) }
+        assertThrows(Exception::class.java) { repo.saveSet("no-such-workout", "machine_chest_press", "Press", "machine_chest_press", null, 20.0, 10) }
+        assertEquals(1, repo.read().sets.size)
+    }
+    @Test fun activeDayAndCurrentPlanFollowTheStoredState() {
+        assertNull(repo.activeDay())
+        assertEquals(repo.read().plan.raw, repo.currentPlanRaw())
+        val id = repo.start("tuesday")
+        assertEquals("tuesday", repo.activeDay())
+        repo.importPlan(JSONObject(repo.currentPlanRaw()).put("title", "Changed title").toString())
+        assertEquals("Changed title", JSONObject(repo.currentPlanRaw()).getString("title"))
+        assertEquals("tuesday", repo.activeDay()) // importing a plan does not touch the active workout
+        repo.finish(id)
+        assertNull(repo.activeDay())
+    }
+    @Test fun reopenIsRefusedWhileAnotherWorkoutIsActive() {
+        val first = repo.start("monday"); repo.finish(first)
+        val second = repo.start("tuesday")
+        assertThrows(IllegalArgumentException::class.java) { repo.reopenSession(first) }
+        assertEquals(second, repo.read().active!!.id)
+    }
 }

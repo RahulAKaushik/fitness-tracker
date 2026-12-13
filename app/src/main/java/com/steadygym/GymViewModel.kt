@@ -41,7 +41,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         var saved = ""
         run(done = { undoSetId.value = saved }) {
             val session = repository.start(day)
-            require(repository.read().active?.day == day) { "Finish your current workout before logging another day." }
+            require(repository.activeDay() == day) { "Finish your current workout before logging another day." }
             saved = repository.saveSet(session, exerciseId, name, slotId, machine, weight, reps)
             timer.start(session, saved, name, rest, repository.preferences().restAlerts)
         }
@@ -169,7 +169,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         repository.markBackupSuccessful()
     }
     fun exportPlan(uri: Uri) = run("Current plan exported with your day edits.", queue = true) {
-        val raw = org.json.JSONObject(repository.read().plan.raw).toString(2)
+        val raw = org.json.JSONObject(repository.currentPlanRaw()).toString(2)
         getApplication<Application>().contentResolver.openOutputStream(uri, "wt")?.bufferedWriter()?.use { it.write(raw) }
             ?: error("Could not export the plan.")
     }

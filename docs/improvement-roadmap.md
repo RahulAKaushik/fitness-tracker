@@ -4,6 +4,8 @@ Prepared 25 November 2026 · Baseline: version 1.1.0 · Status: Now features imp
 
 Implementation update: priorities 1–7 are included in [version 1.2](release-1.2.md). Physical-device checks for priority 3 and device-specific timer behavior remain pending. The original scoring and estimates below are retained as the planning baseline.
 
+Performance update (priority 18, partly addressed): saving a set used to perform four full history reads and now performs one, plus single-row lookups. On an API 35 emulator with a synthetic history this took a save from about 0.35 s to 0.08 s at 50 sessions and from about 3.0 s to 0.7 s at 1,000 sessions (25,000 sets). A full refresh still loads every session and set, which remains the main cost at large histories, so lazy loading of session plan snapshots or pagination is still open. These figures come from one emulator on a development machine, not a phone.
+
 Prioritize making each gym visit easier and protecting the records accumulated during it. The next small release should improve backup visibility, set entry, phone usability and access to preferred technique guides. Follow it with reliable rest alerts, flexible session editing and clearer plan imports. Keep food tracking for a separate future phase.
 
 These priorities assume one person using a representative Android phone, weights in kg, local storage, APK updates and a preference for a simple interface. Value scores are product judgments based on those requirements and the current implementation, not measured usage data. This file proposes changes; it does not change the application.

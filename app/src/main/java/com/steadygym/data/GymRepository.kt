@@ -54,7 +54,7 @@ class GymRepository(private val context: Context) {
             ?: context.assets.open("starter_plan.json").bufferedReader().use { it.readText() }.also { importPlan(it) }
         val state = GymState(PlanParser.parse(raw),
             db.rawQuery("SELECT * FROM machines ORDER BY name COLLATE NOCASE", null).collect { Machine(s("id"), s("exercise_id"), s("name"), s("notes"), nullable("photo")) },
-            db.rawQuery("SELECT * FROM sessions ORDER BY started DESC", null).collect { Session(s("id"), s("day"), s("label"), l("started"), nullable("ended")?.toLong(), s("plan_json"), nullable("working_json"), JSONArray(s("skipped")).strings().toSet()) },
+            db.rawQuery("SELECT * FROM sessions ORDER BY started DESC", null).collect { toSession() },
             db.rawQuery("SELECT * FROM sets ORDER BY logged ASC, rowid ASC", null).collect { LoggedSet(s("id"), s("session_id"), s("exercise_id"), s("exercise_name"), s("slot_id"), nullable("machine_id"), s("machine_name"), getDouble(getColumnIndexOrThrow("weight")), getInt(getColumnIndexOrThrow("reps")), l("logged")) },
             db.rawQuery("SELECT json FROM custom_exercises ORDER BY id", null).collect { CatalogExercise.parse(JSONObject(getString(0))) })
         return state.copy(catalogItems = catalog.items(state), preferences = preferences(),
@@ -85,6 +85,15 @@ class GymRepository(private val context: Context) {
         db.insertWithOnConflict("plan", null, values("id" to 1, "json" to raw), SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    // Targeted lookups. read() loads the whole history and rebuilds the catalogue, which is far too much work
+    // for a question like "is a workout active?", so the logging paths use these instead.
+    /** The stored routine JSON. On a brand-new database this seeds the example plan first, as read() does. */
+    fun currentPlanRaw(): String = db.rawQuery("SELECT json FROM plan WHERE id=1", null).use { if (it.moveToFirst()) it.getString(0) else null } ?: read().plan.raw
+    /** The weekday of the unfinished workout, or null when none is active. */
+    fun activeDay(): String? = db.rawQuery("SELECT day FROM sessions WHERE ended IS NULL", null).use { if (it.moveToFirst()) it.getString(0) else null }
+    private fun activeSessionId(): String? = db.rawQuery("SELECT id FROM sessions WHERE ended IS NULL", null).use { if (it.moveToFirst()) it.getString(0) else null }
+    private fun sessionById(id: String): Session? = db.rawQuery("SELECT * FROM sessions WHERE id=?", arrayOf(id)).collect { toSession() }.firstOrNull()
+
     private fun meta(key: String): String? = db.rawQuery("SELECT value FROM app_meta WHERE key=?", arrayOf(key)).use { if (it.moveToFirst()) it.getString(0) else null }
     private fun putMeta(key: String, value: String) { db.insertWithOnConflict("app_meta", null, values("key" to key, "value" to value), SQLiteDatabase.CONFLICT_REPLACE) }
     fun preferences() = AppPreferences.parse(JSONObject(meta("preferences") ?: "{}"))
@@ -102,7 +111,7 @@ class GymRepository(private val context: Context) {
         else db.insertWithOnConflict("personal_guides", null, values("exercise_id" to g.exerciseId, "json" to g.json().toString()), SQLiteDatabase.CONFLICT_REPLACE)
     }
     fun editSession(id: String, expected: String, draft: String, skipped: Set<String>) = transaction {
-        val session = read().sessions.first { it.id == id }
+        val session = sessionById(id) ?: throw IllegalArgumentException("The session changed. Reopen its editor.")
         require(session.endedAt == null && session.currentPlanJson == expected) { "The session changed. Reopen its editor." }
         val raw = PlanEditor.save(expected, session.day, session.day, JSONObject(draft))
         val workout = PlanParser.parse(raw).workouts.first { it.day == session.day }
@@ -110,16 +119,16 @@ class GymRepository(private val context: Context) {
         db.update("sessions", values("label" to workout.label, "working_json" to raw, "skipped" to JSONArray(skipped.toList()).toString()), "id=?", arrayOf(id))
     }
     fun reopenSession(id: String) = transaction {
-        require(read().active == null) { "Finish your current workout before reopening another." }
+        require(activeSessionId() == null) { "Finish your current workout before reopening another." }
         require(db.update("sessions", values("ended" to null), "id=? AND ended IS NOT NULL", arrayOf(id)) == 1) { "Workout cannot be reopened." }
     }
 
     fun start(day: String): String = transaction {
-        val state = read()
-        state.active?.id ?: run {
-            val workout = state.plan.workouts.first { it.day == day }
+        activeSessionId() ?: run {
+            val raw = currentPlanRaw()
+            val workout = PlanParser.parse(raw).workouts.first { it.day == day }
             val id = UUID.randomUUID().toString()
-            db.insertOrThrow("sessions", null, values("id" to id, "day" to day, "label" to workout.label, "started" to System.currentTimeMillis(), "ended" to null, "plan_json" to state.plan.raw))
+            db.insertOrThrow("sessions", null, values("id" to id, "day" to day, "label" to workout.label, "started" to System.currentTimeMillis(), "ended" to null, "plan_json" to raw))
             id
         }
     }
@@ -136,7 +145,7 @@ class GymRepository(private val context: Context) {
             "machine_id" to machine?.id, "machine_name" to (editing?.machineName ?: machine?.name ?: "Free weights / no machine"),
             "weight" to weight, "reps" to reps, "logged" to (editing?.loggedAt ?: System.currentTimeMillis()))
         if (editing == null) {
-            val session = read().sessions.first { it.id == sessionId }
+            val session = sessionById(sessionId) ?: throw IllegalArgumentException("This workout no longer exists.")
             require(session.endedAt == null && slotId !in session.skipped) { "Reopen or unskip this exercise before logging." }
         }
         if (editing == null) db.insertOrThrow("sets", null, cv)
@@ -291,6 +300,7 @@ class GymRepository(private val context: Context) {
     }
 }
 
+private fun Cursor.toSession() = Session(s("id"), s("day"), s("label"), l("started"), nullable("ended")?.toLong(), s("plan_json"), nullable("working_json"), JSONArray(s("skipped")).strings().toSet())
 private fun Cursor.s(name: String) = getString(getColumnIndexOrThrow(name))
 private fun Cursor.l(name: String) = getLong(getColumnIndexOrThrow(name))
 private fun Cursor.nullable(name: String) = getColumnIndexOrThrow(name).let { if (isNull(it)) null else getString(it) }
