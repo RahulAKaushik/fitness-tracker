@@ -32,15 +32,13 @@ import java.util.Locale
     val snackbar = remember { SnackbarHostState() }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var selectedDay by rememberSaveable { mutableStateOf(LocalDate.now().dayOfWeek.name.lowercase(Locale.ROOT)) }
-    var exerciseId by rememberSaveable { mutableStateOf<String?>(null) }
-    var exerciseDay by rememberSaveable { mutableStateOf<String?>(null) }
-    var detailSession by rememberSaveable { mutableStateOf<String?>(null) }
+    // Where the user is: a tab, plus any pages opened above it. The last page is the one on screen; none means the tabs.
+    var stack by rememberSaveable(stateSaver = ScreenStackSaver) { mutableStateOf<List<Screen>>(emptyList()) }
     var finish by remember { mutableStateOf(false) }
-    var editorDay by rememberSaveable { mutableStateOf<String?>(null) }
-    var editorSession by rememberSaveable { mutableStateOf<String?>(null) }
-    var editorSeed by rememberSaveable { mutableStateOf<String?>(null) }
-    var catalogId by rememberSaveable { mutableStateOf<String?>(null) }
-    var recordId by rememberSaveable { mutableStateOf<String?>(null) }
+    val top = stack.lastOrNull()
+    fun open(page: Screen) { stack = stack + page }
+    fun back() { stack = stack.dropLast(1) }
+    fun showTabs(day: String) { selectedDay = day; stack = emptyList(); tab = 0 }
     LaunchedEffect(message) { message?.let { snackbar.showSnackbar(it); vm.message.value = null } }
     val setSavedText = stringResource(R.string.app_set_saved)
     val undoText = stringResource(R.string.app_undo)
@@ -51,24 +49,18 @@ import java.util.Locale
     } }
     val s = state
     val activePlan = remember(s?.active?.currentPlanJson) { s?.active?.let { PlanParser.parse(it.currentPlanJson) } }
-    val detailPlan = if (s?.active?.day == exerciseDay && tab == 0) activePlan else s?.plan
-    val catalogItem = s?.catalogItems?.firstOrNull { it.definition.id == catalogId }
-    val savedRecord = catalogItem?.records?.firstOrNull { it.id == recordId }
-    val workout = if (savedRecord != null) Workout("catalog", stringResource(R.string.app_my_exercise), "", listOf(savedRecord), "") else detailPlan?.workouts?.firstOrNull { it.day == exerciseDay }
-    val exercise = savedRecord ?: workout?.exercises?.firstOrNull { it.id == exerciseId }
-    val onBack = { if (recordId != null) recordId = null else { exerciseId = null; detailSession = null; catalogId = null } }
-    BackHandler(editorDay == null && (exerciseId != null || detailSession != null || catalogId != null)) { onBack() }
+    BackHandler(top != null && !top.hasOwnTopBar) { back() }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            if (editorDay == null && (exerciseId != null || detailSession != null || catalogId != null)) TopAppBar(title = { Text(if (detailSession != null) stringResource(R.string.app_workout_details) else stringResource(R.string.app_exercise)) }, navigationIcon = {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back)) }
+            if (top != null && !top.hasOwnTopBar) TopAppBar(title = { Text(if (top is Screen.SessionPage) stringResource(R.string.app_workout_details) else stringResource(R.string.app_exercise)) }, navigationIcon = {
+                IconButton(onClick = { back() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back)) }
             })
         },
         bottomBar = {
             Column(Modifier.navigationBarsPadding()) {
             if (s?.active != null) RestBar(vm.timer)
-            if (exerciseId == null && detailSession == null && catalogId == null && editorDay == null) NavigationBar(windowInsets = WindowInsets(0, 0, 0, 0), containerColor = MaterialTheme.colorScheme.surface) {
+            if (top == null) NavigationBar(windowInsets = WindowInsets(0, 0, 0, 0), containerColor = MaterialTheme.colorScheme.surface) {
                 val labels = listOf(stringResource(R.string.app_workout), stringResource(R.string.app_exercises), stringResource(R.string.app_history), stringResource(R.string.app_plan))
                 val icons = listOf(Icons.Outlined.FitnessCenter, Icons.AutoMirrored.Outlined.MenuBook, Icons.Outlined.History, Icons.Outlined.Tune)
                 labels.forEachIndexed { index, label -> NavigationBarItem(selected = tab == index, onClick = { tab = index }, icon = { Icon(icons[index], null) }, label = { Text(label) }) }
@@ -81,29 +73,47 @@ import java.util.Locale
                 Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     if (busy) CircularProgressIndicator() else { Text(stringResource(R.string.app_could_not_load_your_workouts)); Button(onClick = { vm.run { } }) { Text(stringResource(R.string.app_try_again)) } }
                 }
-            } else if (editorDay != null) {
-                key(editorDay) { DayEditorScreen(editorDay!!, s, vm, busy, editorSeed,
-                    onClose = { editorDay = null; editorSeed = null; editorSession = null },
-                    onSaved = { day -> selectedDay = day; editorDay = null; editorSeed = null; catalogId = null; recordId = null; exerciseId = null; detailSession = null; editorSession = null; tab = 0 }, sessionId = editorSession) }
-            } else if (exercise != null && workout != null) {
-                key(exercise.id, workout.day, tab) { ExerciseScreen(exercise, workout, s, vm, busy, canLog = tab == 0) }
-            } else if (catalogItem != null) {
-                CatalogDetail(catalogItem, s, vm, busy, onRecord = { recordId = it.id }, onAdd = { day, e -> editorDay = day; editorSeed = PlanEditor.exercise(e).toString() })
-            } else if (detailSession != null) {
-                val session = s.sessions.firstOrNull { it.id == detailSession }
-                if (session != null) SessionScreen(session, s, vm, busy) { selectedDay = session.day; detailSession = null; tab = 0 } else LaunchedEffect(Unit) { detailSession = null }
-            } else {
-                when (tab) {
+            } else when (top) {
+                null -> when (tab) {
                     0 -> WorkoutScreen(s, activePlan, selectedDay, { selectedDay = it }, busy,
                         onStart = { day -> vm.start(day) { selectedDay = vm.state.value?.active?.day ?: day } },
                         onFinish = { finish = true },
-                        onEdit = { day -> editorDay = day; editorSeed = null; editorSession = null },
-                        onEditSession = { session -> editorDay = session.day; editorSession = session.id; editorSeed = null },
+                        onEdit = { day -> open(Screen.EditorPage(day)) },
+                        onEditSession = { session -> open(Screen.EditorPage(session.day, session.id)) },
                         onBackup = { tab = 3 }, onDismissBackup = { vm.dismissBackupReminder() },
-                        onExercise = { day, id -> exerciseDay = day; exerciseId = id })
-                    1 -> CatalogBrowser(s, vm, busy) { catalogId = it.definition.id }
-                    2 -> HistoryScreen(s) { detailSession = it }
+                        onExercise = { day, id -> open(Screen.ExercisePage(day, id)) })
+                    1 -> CatalogBrowser(s, vm, busy) { open(Screen.CatalogPage(it.definition.id)) }
+                    2 -> HistoryScreen(s) { open(Screen.SessionPage(it)) }
                     3 -> PlanScreen(s, vm, busy)
+                }
+                is Screen.EditorPage -> key(top) { DayEditorScreen(top.day, s, vm, busy, top.seed,
+                    onClose = { back() },
+                    onSaved = { day -> showTabs(day) }, sessionId = top.sessionId) }
+                is Screen.ExercisePage -> {
+                    // While that day is being trained, show its session snapshot, which may differ from the routine.
+                    val plan = if (s.active?.day == top.day && tab == 0) activePlan else s.plan
+                    val workout = plan?.workouts?.firstOrNull { it.day == top.day }
+                    val exercise = workout?.exercises?.firstOrNull { it.id == top.exerciseId }
+                    if (exercise != null) key(exercise.id, workout.day, tab) { ExerciseScreen(exercise, workout, s, vm, busy, canLog = tab == 0) }
+                    else LaunchedEffect(top) { back() }
+                }
+                is Screen.CatalogPage -> {
+                    val item = s.catalogItems.firstOrNull { it.definition.id == top.itemId }
+                    if (item != null) CatalogDetail(item, s, vm, busy,
+                        onRecord = { open(Screen.SavedEntryPage(item.definition.id, it.id)) },
+                        onAdd = { day, e -> open(Screen.EditorPage(day, seed = PlanEditor.exercise(e).toString())) })
+                    else LaunchedEffect(top) { back() }
+                }
+                is Screen.SavedEntryPage -> {
+                    val record = s.catalogItems.firstOrNull { it.definition.id == top.itemId }?.records?.firstOrNull { it.id == top.entryId }
+                    if (record != null) {
+                        val workout = Workout("catalog", stringResource(R.string.app_my_exercise), "", listOf(record), "")
+                        key(record.id, workout.day, tab) { ExerciseScreen(record, workout, s, vm, busy, canLog = tab == 0) }
+                    } else LaunchedEffect(top) { back() }
+                }
+                is Screen.SessionPage -> {
+                    val session = s.sessions.firstOrNull { it.id == top.sessionId }
+                    if (session != null) SessionScreen(session, s, vm, busy) { showTabs(session.day) } else LaunchedEffect(top) { back() }
                 }
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))

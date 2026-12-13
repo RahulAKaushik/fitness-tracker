@@ -85,7 +85,7 @@ The background timer delivery and process-recovery fixture tests are opt-in. See
 | `data/GymRepository.kt` | SQLite storage, migrations, session snapshots, backup/restore and rollback |
 | `data/RestTimer.kt` | Persisted countdown state, alarm scheduling and notification delivery |
 | `GymViewModel.kt` | Background IO, UI state, imports/exports and image processing |
-| `ui/` | Compose screens, dialogs and navigation in `GymApp.kt` |
+| `ui/` | Compose screens and dialogs. `GymApp.kt` shows the current tab, or the last page of the back stack declared in `Screens.kt` |
 | `app/src/main/res/values/strings.xml` | Wording shown on screen, the app name and the rest-timer notification |
 | `app/src/main/assets/` | Public example plan, generated catalogue, video links and dataset license |
 | `app/src/test/`, `app/src/androidTest/` | Unit and Android integration/UI tests |
@@ -95,7 +95,7 @@ Paths beginning with `model/`, `data/`, `ui/` or a Kotlin filename in this table
 
 ## Make changes without breaking existing records
 
-1. **UI changes:** keep optional controls unobtrusive. Check scrolling with the keyboard open, large system text and content descriptions. Add a UI test when a change affects navigation, saved state or logging.
+1. **UI changes:** keep optional controls unobtrusive. Check scrolling with the keyboard open, large system text and content descriptions. Add a UI test when a change affects navigation, saved state or logging. A new full-screen page is a new `Screen` class in `Screens.kt` (ids only, so it survives rotation and process death) plus one branch in `GymApp.kt`.
    - **Wording:** put text that is only displayed in `strings.xml` and read it with `stringResource(R.string.name, args)`. Pass numbers as `%1$s` arguments so they print exactly as before, and outside a composable read the text first (`val text = stringResource(...)`) and use it in the click handler. Keep text that is saved, compared or used as a key in code: weekday names, the catalogue scope and filter names, custom-exercise equipment, the stored `Free weights / no machine` name, URLs, MIME types, JSON keys and test tags. Translating those would change saved data or break filters. Where such a key is also shown, map it to a label for display (see the `label` parameter of `CatalogFilter` in `CatalogScreen.kt`) instead of renaming the key. Messages raised by the ViewModel, repository and model are still plain English strings because tests assert their exact wording.
 2. **Exercise identity:** preserve existing exercise and machine IDs. Similar names do not prove that two movements or machine loads are comparable. Alias discovery must not silently merge historical records.
 3. **Storage changes:** increment the SQLite schema version and implement an additive migration. Test populated old databases, not only new installations. Do not drop/recreate production tables to implement an upgrade.
