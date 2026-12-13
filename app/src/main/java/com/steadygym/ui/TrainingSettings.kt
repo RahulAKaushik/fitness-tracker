@@ -40,7 +40,7 @@ import com.steadygym.model.*
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Rest completion alerts", Modifier.weight(1f))
             Switch(p.restAlerts, modifier = Modifier.semantics { contentDescription = "Rest completion alerts" }, enabled = !busy, onCheckedChange = { enabled ->
-                vm.savePreferences(p.copy(restAlerts = enabled))
+                vm.updatePreferences { it.copy(restAlerts = enabled) }
                 if (enabled && Build.VERSION.SDK_INT >= 33 && !notifications) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
             })
         }
@@ -72,7 +72,7 @@ import com.steadygym.model.*
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         }, confirmButton = { TextButton(enabled = !busy, onClick = {
-            try { val updated = AppPreferences.parse(p.copy(kgStep = kg.replace(',', '.').toDouble(), repsStep = reps.toInt()).json()); vm.savePreferences(updated); editing = false }
+            try { val updated = AppPreferences.parse(p.copy(kgStep = kg.replace(',', '.').toDouble(), repsStep = reps.toInt()).json()); vm.updatePreferences { it.copy(kgStep = updated.kgStep, repsStep = updated.repsStep) }; editing = false }
             catch (_: Exception) { error = "Use a kg step from 0.1 to 100 and whole-number reps from 1 to 100." }
         }) { Text("Save steps") } }, dismissButton = { TextButton(onClick = { editing = false }) { Text("Cancel") } })
     }

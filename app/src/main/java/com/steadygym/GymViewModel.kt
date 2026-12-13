@@ -13,6 +13,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
@@ -27,6 +29,9 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     val timer = com.steadygym.data.RestTimer(application)
     val undoSetId = MutableStateFlow<String?>(null)
     private var lastSaveTap = 0L
+    // These must stay above the init block: it calls run(), which uses them (properties initialise in order).
+    private val actionGate = Mutex()
+    private var actionsInFlight = 0 // main thread only
     init { timer.reschedule(); run { } }
 
     fun saveWorkingSet(day: String, exerciseId: String, name: String, slotId: String, machine: Machine?, weight: Double, reps: Int, rest: Int) {
@@ -41,12 +46,20 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             timer.start(session, saved, name, rest, repository.preferences().restAlerts)
         }
     }
-    fun undoSet(id: String) = run("Set removed.") {
+    fun undoSet(id: String) = run("Set removed.", queue = true) {
         repository.deleteSet(id)
         if (timer.read()?.setId == id) timer.cancel()
         undoSetId.value = null
     }
-    fun savePreferences(p: AppPreferences) = run { repository.savePreferences(p); timer.setAlerts(p.restAlerts) }
+    /**
+     * Applies [change] to the stored preferences. It is queued and applied to the values stored at that
+     * moment, so a change made while another action runs is neither lost nor overwritten by a stale copy.
+     */
+    fun updatePreferences(change: (AppPreferences) -> AppPreferences) = run(queue = true) {
+        val updated = change(repository.preferences())
+        repository.savePreferences(updated)
+        timer.setAlerts(updated.restAlerts)
+    }
     fun dismissBackupReminder() = run { repository.dismissBackupReminder() }
     fun saveGuide(g: PersonalGuide, done: () -> Unit) = run("Personal guide saved.", done) { repository.saveGuide(g) }
     fun rollbackPlan() = run("Previous routine restored. Workout records are unchanged.") { repository.rollbackPlan() }
@@ -55,23 +68,36 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     fun reopenSession(id: String, done: () -> Unit) = run("Workout reopened.", done) { repository.reopenSession(id) }
 
 
-    fun run(success: String? = null, done: () -> Unit = {}, action: () -> Unit) {
-        if (busy.value) return
+    /**
+     * Runs [action] on the IO dispatcher, then refreshes [state]. Actions never overlap.
+     *
+     * By default a call that arrives while another action is running is dropped. That protects against
+     * double taps, and the buttons that start actions are disabled while [busy] anyway. Pass `queue = true`
+     * for a request that no disabled button can guard and that must not be lost, such as a system file
+     * picker result, a snackbar action or a settings change: it waits its turn, in order, and then runs.
+     * Never queue an action that would create a duplicate if it ran twice. Call from the main thread.
+     */
+    fun run(success: String? = null, done: () -> Unit = {}, queue: Boolean = false, action: () -> Unit) {
+        if (busy.value && !queue) return
+        actionsInFlight++
         busy.value = true
         viewModelScope.launch {
             try {
-                _state.value = withContext(Dispatchers.IO) {
-                    action()
-                    repository.read().also { current -> if (timer.read()?.sessionId?.let { it != current.active?.id } == true) timer.cancel() }
+                actionGate.withLock {
+                    try {
+                        _state.value = withContext(Dispatchers.IO) {
+                            action()
+                            repository.read().also { current -> if (timer.read()?.sessionId?.let { it != current.active?.id } == true) timer.cancel() }
+                        }
+                        if (success != null) message.value = success
+                        done()
+                    } catch (e: Exception) { message.value = e.message ?: "Something went wrong. Please try again." }
                 }
-                if (success != null) message.value = success
-                done()
-            } catch (e: Exception) { message.value = e.message ?: "Something went wrong. Please try again." }
-            finally { busy.value = false }
+            } finally { if (--actionsInFlight == 0) busy.value = false }
         }
     }
 
-    fun inspectPlan(uri: Uri) = run {
+    fun inspectPlan(uri: Uri) = run(queue = true) {
         val raw = getApplication<Application>().contentResolver.openInputStream(uri)?.use { input ->
             val output = java.io.ByteArrayOutputStream()
             val buffer = ByteArray(8192)
@@ -138,11 +164,11 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         } finally { temp.delete() }
     }
 
-    fun exportBackup(uri: Uri) = run("Backup saved, including machine photos.") {
+    fun exportBackup(uri: Uri) = run("Backup saved, including machine photos.", queue = true) {
         getApplication<Application>().contentResolver.openOutputStream(uri, "wt")?.use { repository.exportBackup(it) } ?: error("Could not write backup.")
         repository.markBackupSuccessful()
     }
-    fun exportPlan(uri: Uri) = run("Current plan exported with your day edits.") {
+    fun exportPlan(uri: Uri) = run("Current plan exported with your day edits.", queue = true) {
         val raw = org.json.JSONObject(repository.read().plan.raw).toString(2)
         getApplication<Application>().contentResolver.openOutputStream(uri, "wt")?.bufferedWriter()?.use { it.write(raw) }
             ?: error("Could not export the plan.")

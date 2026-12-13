@@ -56,7 +56,7 @@ import java.time.LocalDate
         item {
             InfoCard("Last successful backup", if (state.preferences.lastBackupAt == 0L) "No successful export recorded on this installation." else state.preferences.lastBackupAt.dateLabel())
             Text("Remind me to back up after completed sessions", style = MaterialTheme.typography.bodyMedium)
-            CatalogFilter(if (state.preferences.reminderSessions == 0) "Off" else state.preferences.reminderSessions.toString(), listOf("Off", "1", "3", "5", "10", "20")) { value -> vm.savePreferences(state.preferences.copy(reminderSessions = value.toIntOrNull() ?: 0)) }
+            CatalogFilter(if (state.preferences.reminderSessions == 0) "Off" else state.preferences.reminderSessions.toString(), listOf("Off", "1", "3", "5", "10", "20")) { value -> vm.updatePreferences { it.copy(reminderSessions = value.toIntOrNull() ?: 0) } }
             Text("Plan JSON is just your routine. A full backup also includes your log, photos, personal guides and preferences. Copy the backup off this phone to protect against losing it.", style = MaterialTheme.typography.bodySmall)
         }
         item { Text("Workouts and photos stay inside this app. There is no account or cloud sync. Export a backup before changing phones or uninstalling.", style = MaterialTheme.typography.bodyMedium) }
