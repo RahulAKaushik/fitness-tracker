@@ -42,7 +42,7 @@ import java.io.File
     val name = alternative?.name ?: exercise.name
     var alternativesOpen by remember { mutableStateOf(false) }
     var machineOpen by remember { mutableStateOf(false) }
-    var machineId by rememberSaveable(exerciseId) { mutableStateOf(state.sets.lastOrNull { it.exerciseId == exerciseId }?.machineId) }
+    var machineId by rememberSaveable(exerciseId) { mutableStateOf(MachineDefaults.preselected(exerciseId, state.machines, state.sets, active?.id)) }
     val machines = state.machines.filter { it.exerciseId == exerciseId }
     val machine = machines.firstOrNull { it.id == machineId }
     var machineDialog by rememberSaveable { mutableStateOf(false) }

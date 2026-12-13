@@ -10,7 +10,7 @@ The repository includes a neutral **example routine**, not a person's training r
 - Edit, reorder and replace exercises; move or swap recurring workout days.
 - Edit a single session without changing the weekly routine; skip exercises and reopen a finished session.
 - Browse 883 offline exercise entries, aliases and personal/scheduled/previously performed views.
-- Record kg and reps per set, use repeat/Undo, and save machine photos and setup notes. Remove a machine you no longer use; if it has logged sets you choose whether they move to another machine, to free weights, or are deleted.
+- Record kg and reps per set, use repeat/Undo, and save machine photos and setup notes. Remove a machine you no longer use; if it has logged sets you choose whether they move to another machine, to free weights, or are deleted. An exercise starts on the machine you last used for it (see `MachineDefaults`), not on free weights.
 - Save personal technique checklists and preferred video links independently of imported plans.
 - Use a persistent rest timer, with optional Android notification and precise-alarm access.
 - Export/restore full backups, including photos, and enable local backup reminders.
