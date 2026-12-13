@@ -123,7 +123,7 @@ The generator reads the public example, `catalog/upstream-exercises.json` and `a
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch/PR workflow, [GitHub setup](docs/github-setup.md) for collaborators and repository settings, and [SECURITY.md](SECURITY.md) for privacy rules and reporting.
 
-Before a release, increment `versionCode` and update `versionName` in `app/build.gradle.kts`; update the displayed version in `ui/PlanScreen.kt` and the release notes. Run checks and a populated upgrade/backup test using a disposable installation. Build a debug APK for development, or configure release signing privately and build with `:app:assembleRelease`. This repository currently has no release-signing configuration; an unsigned release build is not an installable signed update. Keep signing keys/passwords outside source control and use a controlled release process.
+Before a release, increment `versionCode` and update `versionName` in `app/build.gradle.kts` (the version shown on the Plan screen is read from `versionName`, so nothing in the UI needs editing); update the release notes. Run checks and a populated upgrade/backup test using a disposable installation. Build a debug APK for development, or configure release signing privately and build with `:app:assembleRelease`. This repository currently has no release-signing configuration; an unsigned release build is not an installable signed update. Keep signing keys/passwords outside source control and use a controlled release process.
 
 Only publish freshly built, reviewed artifacts from the sanitized source. Existing local archives/APKs may predate the privacy cleanup and are excluded from this repository.
 

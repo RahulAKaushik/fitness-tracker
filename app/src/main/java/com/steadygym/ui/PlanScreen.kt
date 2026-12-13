@@ -12,7 +12,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.steadygym.BuildConfig
 import com.steadygym.GymViewModel
 import com.steadygym.model.GymState
 import com.steadygym.model.PlanComparison
@@ -25,7 +27,7 @@ import java.time.LocalDate
     val exportPlan = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(vm::exportPlan) }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { it?.let(vm::exportBackup) }
     val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { restoreUri = it?.toString() }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("planList"), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         item { PageTitle("Make it yours", "Your plan.", "A simple routine. Your own pace.") }
         item { InfoCard("${state.plan.workouts.size} training days · ${state.plan.prescriptionLabel}", state.plan.title) }
         item {
@@ -62,7 +64,7 @@ import java.time.LocalDate
             OutlinedButton(onClick = { export.launch("steady-gym-backup-${LocalDate.now()}.zip") }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.FileDownload, null); Spacer(Modifier.width(8.dp)); Text("Export backup with photos") }
             OutlinedButton(onClick = { restore.launch(arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Restore a backup") }
         }
-        item { Text("Steady Gym · 1.2\nWeights in kg · One personal training log", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { Text("Steady Gym · ${BuildConfig.VERSION_NAME}\nWeights in kg · One personal training log", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
     if (rollback && state.previousPlan != null) AlertDialog(onDismissRequest = { rollback = false }, title = { Text("Restore previous routine?") }, text = {
         LazyColumn(Modifier.heightIn(max = 400.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
