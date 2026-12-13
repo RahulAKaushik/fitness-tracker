@@ -34,7 +34,7 @@ The `git add` command is a source-location example, not a requirement to stage u
 
 ## Review guidance
 
-- UI: keyboard visibility, large text, labels, loading/error states, back navigation and process recreation.
+- UI: keyboard visibility, large text, labels, loading/error states, back navigation and process recreation. Displayed wording belongs in `strings.xml`; stored values and lookup keys stay in code (see the README's UI guidance).
 - Persistence: migration from populated earlier schemas, atomic import/restore, missing optional legacy fields and preservation of IDs/photos.
 - Timers: replacement/cancellation, permission denial, process death, screen-off delivery and graceful fallback when precise alarms are unavailable.
 - Catalogue: stable identifiers, licensed provenance, explicit aliases and distinct equipment variants.

@@ -13,9 +13,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.steadygym.GymViewModel
+import com.steadygym.R
 import com.steadygym.model.*
 import java.time.LocalDate
 import java.util.Locale
@@ -40,9 +42,11 @@ import java.util.Locale
     var catalogId by rememberSaveable { mutableStateOf<String?>(null) }
     var recordId by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(message) { message?.let { snackbar.showSnackbar(it); vm.message.value = null } }
+    val setSavedText = stringResource(R.string.app_set_saved)
+    val undoText = stringResource(R.string.app_undo)
     LaunchedEffect(undo) { undo?.let { id ->
         snackbar.currentSnackbarData?.dismiss()
-        if (snackbar.showSnackbar("Set saved", "Undo", duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) vm.undoSet(id)
+        if (snackbar.showSnackbar(setSavedText, undoText, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) vm.undoSet(id)
         if (vm.undoSetId.value == id) vm.undoSetId.value = null
     } }
     val s = state
@@ -50,22 +54,22 @@ import java.util.Locale
     val detailPlan = if (s?.active?.day == exerciseDay && tab == 0) activePlan else s?.plan
     val catalogItem = s?.catalogItems?.firstOrNull { it.definition.id == catalogId }
     val savedRecord = catalogItem?.records?.firstOrNull { it.id == recordId }
-    val workout = if (savedRecord != null) Workout("catalog", "My exercise", "", listOf(savedRecord), "") else detailPlan?.workouts?.firstOrNull { it.day == exerciseDay }
+    val workout = if (savedRecord != null) Workout("catalog", stringResource(R.string.app_my_exercise), "", listOf(savedRecord), "") else detailPlan?.workouts?.firstOrNull { it.day == exerciseDay }
     val exercise = savedRecord ?: workout?.exercises?.firstOrNull { it.id == exerciseId }
     val onBack = { if (recordId != null) recordId = null else { exerciseId = null; detailSession = null; catalogId = null } }
     BackHandler(editorDay == null && (exerciseId != null || detailSession != null || catalogId != null)) { onBack() }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            if (editorDay == null && (exerciseId != null || detailSession != null || catalogId != null)) TopAppBar(title = { Text(if (detailSession != null) "Workout details" else "Exercise") }, navigationIcon = {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") }
+            if (editorDay == null && (exerciseId != null || detailSession != null || catalogId != null)) TopAppBar(title = { Text(if (detailSession != null) stringResource(R.string.app_workout_details) else stringResource(R.string.app_exercise)) }, navigationIcon = {
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back)) }
             })
         },
         bottomBar = {
             Column(Modifier.navigationBarsPadding()) {
             if (s?.active != null) RestBar(vm.timer)
             if (exerciseId == null && detailSession == null && catalogId == null && editorDay == null) NavigationBar(windowInsets = WindowInsets(0, 0, 0, 0), containerColor = MaterialTheme.colorScheme.surface) {
-                val labels = listOf("Workout", "Exercises", "History", "Plan")
+                val labels = listOf(stringResource(R.string.app_workout), stringResource(R.string.app_exercises), stringResource(R.string.app_history), stringResource(R.string.app_plan))
                 val icons = listOf(Icons.Outlined.FitnessCenter, Icons.AutoMirrored.Outlined.MenuBook, Icons.Outlined.History, Icons.Outlined.Tune)
                 labels.forEachIndexed { index, label -> NavigationBarItem(selected = tab == index, onClick = { tab = index }, icon = { Icon(icons[index], null) }, label = { Text(label) }) }
             }
@@ -75,7 +79,7 @@ import java.util.Locale
         Box(Modifier.fillMaxSize().padding(padding)) {
             if (s == null) {
                 Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    if (busy) CircularProgressIndicator() else { Text("Could not load your workouts."); Button(onClick = { vm.run { } }) { Text("Try again") } }
+                    if (busy) CircularProgressIndicator() else { Text(stringResource(R.string.app_could_not_load_your_workouts)); Button(onClick = { vm.run { } }) { Text(stringResource(R.string.app_try_again)) } }
                 }
             } else if (editorDay != null) {
                 key(editorDay) { DayEditorScreen(editorDay!!, s, vm, busy, editorSeed,
@@ -105,15 +109,15 @@ import java.util.Locale
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
         }
     }
-    if (finish && s?.active != null) AlertDialog(onDismissRequest = { finish = false }, title = { Text("Finish this workout?") },
-        text = { Text("${s.sets.count { it.sessionId == s.active!!.id }} sets are saved. You can review and correct them in History.") },
-        confirmButton = { TextButton(enabled = !busy, onClick = { vm.finish(s.active!!.id); finish = false }) { Text("Finish workout") } },
-        dismissButton = { TextButton(onClick = { finish = false }) { Text("Keep training") } })
-    pending?.let { next -> AlertDialog(onDismissRequest = { vm.pendingPlan.value = null }, title = { Text("Update your plan?") },
+    if (finish && s?.active != null) AlertDialog(onDismissRequest = { finish = false }, title = { Text(stringResource(R.string.app_finish_this_workout)) },
+        text = { Text(stringResource(R.string.app_sets_are_saved_you_can_review, s.sets.count { it.sessionId == s.active!!.id })) },
+        confirmButton = { TextButton(enabled = !busy, onClick = { vm.finish(s.active!!.id); finish = false }) { Text(stringResource(R.string.common_finish_workout)) } },
+        dismissButton = { TextButton(onClick = { finish = false }) { Text(stringResource(R.string.app_keep_training)) } })
+    pending?.let { next -> AlertDialog(onDismissRequest = { vm.pendingPlan.value = null }, title = { Text(stringResource(R.string.app_update_your_plan)) },
         text = { LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { Text("${next.title}\n\nThis replaces your weekly routine. Saved sets, machines, photos, personal guides and your active session stay. You can restore the previous routine in Plan.") }
+            item { Text(stringResource(R.string.app_this_replaces_your_weekly_routine_saved, next.title)) }
             items(PlanComparison.describe(s!!.plan, next)) { Text("• $it") }
         } },
-        confirmButton = { TextButton(enabled = !busy, onClick = { vm.importPlan() }) { Text("Import plan") } },
-        dismissButton = { TextButton(onClick = { vm.pendingPlan.value = null }) { Text("Cancel") } }) }
+        confirmButton = { TextButton(enabled = !busy, onClick = { vm.importPlan() }) { Text(stringResource(R.string.app_import_plan)) } },
+        dismissButton = { TextButton(onClick = { vm.pendingPlan.value = null }) { Text(stringResource(R.string.action_cancel)) } }) }
 }

@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.platform.testTag
@@ -22,6 +23,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import com.steadygym.GymViewModel
+import com.steadygym.R
 import com.steadygym.model.*
 import org.json.JSONArray
 import org.json.JSONObject
@@ -52,8 +54,8 @@ import org.json.JSONObject
     fun change(block: (JSONObject) -> Unit) { val next = JSONObject(draft); block(next); draft = next.toString(); error = null }
     fun close() { if (picker != -2) picker = -2 else if (modified) discard = true else onClose() }
     BackHandler { if (!busy) close() }
-    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), topBar = { TopAppBar(windowInsets = WindowInsets(0, 0, 0, 0), title = { Text(if (picker != -2) "Choose exercise" else if (sessionId != null) "Edit this session" else "Edit ${source.dayLabel()}", maxLines = 1, overflow = TextOverflow.Ellipsis) }, navigationIcon = {
-        IconButton(enabled = !busy, onClick = { close() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, if (sessionId != null) "Close session editor" else "Close day editor") }
+    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), topBar = { TopAppBar(windowInsets = WindowInsets(0, 0, 0, 0), title = { Text(if (picker != -2) stringResource(R.string.editor_choose_exercise) else if (sessionId != null) stringResource(R.string.editor_edit_this_session) else stringResource(R.string.editor_title_edit_day, source.dayLabel()), maxLines = 1, overflow = TextOverflow.Ellipsis) }, navigationIcon = {
+        IconButton(enabled = !busy, onClick = { close() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, if (sessionId != null) stringResource(R.string.editor_close_session_editor) else stringResource(R.string.editor_close_day_editor)) }
     }, actions = {
         if (picker == -2) TextButton(enabled = !busy && rows.isNotEmpty(), onClick = {
             try {
@@ -61,7 +63,7 @@ import org.json.JSONObject
                 if (sessionId != null) vm.editSession(sessionId, base, draft, skipped.intersect(rows.map { it.getString("id") }.toSet())) { onSaved(source) }
                 else vm.editDay(base, source, target, draft, false) { onSaved(target) }
             } catch (e: Exception) { error = e.message }
-        }) { Text(if (sessionId != null) "Save session" else "Save day") }
+        }) { Text(if (sessionId != null) stringResource(R.string.editor_save_session) else stringResource(R.string.editor_save_day)) }
     }) }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             if (picker != -2) {
@@ -71,75 +73,76 @@ import org.json.JSONObject
                 }
             } else LazyColumn(Modifier.fillMaxSize().imePadding().testTag("dayEditorList"), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 item {
-                    Text(if (sessionId != null) "For this visit only" else "Change your routine", style = MaterialTheme.typography.headlineSmall)
-                    Text(if (sessionId != null) "Add, replace, reorder or skip exercises. Your weekly routine and saved sets stay unchanged." else "Saved workouts and machine history stay as they are. Changes apply to future sessions.", style = MaterialTheme.typography.bodyMedium)
-                    if (state.active != null && sessionId == null) Text("Your current workout keeps its original plan. Finish it to use these edits.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    Text(if (sessionId != null) stringResource(R.string.editor_for_this_visit_only) else stringResource(R.string.editor_change_your_routine), style = MaterialTheme.typography.headlineSmall)
+                    Text(if (sessionId != null) stringResource(R.string.editor_add_replace_reorder_or_skip_exercises) else stringResource(R.string.editor_saved_workouts_and_machine_history_stay), style = MaterialTheme.typography.bodyMedium)
+                    if (state.active != null && sessionId == null) Text(stringResource(R.string.editor_your_current_workout_keeps_its_original), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 }
-                item { OutlinedTextField(day.optString("label"), { value -> change { it.put("label", value) } }, label = { Text("Workout name") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
-                item { TextButton(onClick = { showNotes = !showNotes }) { Text(if (showNotes) "Hide focus and cardio" else "Edit focus and cardio") } }
+                item { OutlinedTextField(day.optString("label"), { value -> change { it.put("label", value) } }, label = { Text(stringResource(R.string.editor_workout_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+                item { TextButton(onClick = { showNotes = !showNotes }) { Text(if (showNotes) stringResource(R.string.editor_hide_focus_and_cardio) else stringResource(R.string.editor_edit_focus_and_cardio)) } }
                 if (showNotes) item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedTextField(day.optString("focus"), { value -> change { it.put("focus", value) } }, label = { Text("Workout focus (optional)") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(day.optString("focus"), { value -> change { it.put("focus", value) } }, label = { Text(stringResource(R.string.editor_workout_focus_optional)) }, modifier = Modifier.fillMaxWidth())
                         val cardio = day.optJSONObject("cardio") ?: JSONObject()
-                        listOf("type" to "Cardio activity", "minutes" to "Cardio minutes", "intensity" to "Cardio intensity").forEach { (field, label) ->
+                        listOf("type" to stringResource(R.string.editor_cardio_activity), "minutes" to stringResource(R.string.editor_cardio_minutes), "intensity" to stringResource(R.string.editor_cardio_intensity)).forEach { (field, label) ->
                             OutlinedTextField(cardio.optString(field), { value -> change { d -> val c = d.optJSONObject("cardio") ?: JSONObject(); c.put(field, value); d.put("cardio", c) } }, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         }
                     }
                 }
                 if (sessionId == null) item {
-                    SectionTitle("Workout day")
+                    SectionTitle(stringResource(R.string.editor_workout_day))
                     CatalogFilter(target, PlanParser.days) { target = it }
-                    if (target != source) Text(if (destination == null) "Move to ${target.dayLabel()}. ${source.dayLabel()} becomes a rest day." else "Swap with ${destination.label}. That workout moves to ${source.dayLabel()}.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                    if (target != source) Text(if (destination == null) stringResource(R.string.editor_move_to_becomes_a_rest_day, target.dayLabel(), source.dayLabel()) else stringResource(R.string.editor_swap_with_that_workout_moves_to, destination.label, source.dayLabel()), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                 }
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("${rows.size} exercises", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        TextButton(enabled = !busy && rows.size < 60, onClick = { picker = -1 }) { Icon(Icons.Outlined.Add, null); Text("Add exercise") }
+                        Text(stringResource(R.string.editor_exercise_count, rows.size), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        TextButton(enabled = !busy && rows.size < 60, onClick = { picker = -1 }) { Icon(Icons.Outlined.Add, null); Text(stringResource(R.string.editor_add_exercise)) }
                     }
                 }
-                if (rows.isEmpty()) item { InfoCard("Build this workout", "Add at least one exercise, then save the day.") }
+                if (rows.isEmpty()) item { InfoCard(stringResource(R.string.editor_build_this_workout), stringResource(R.string.editor_add_at_least_one_exercise_then)) }
                 itemsIndexed(rows, key = { _, e -> e.getString("id") }) { index, e ->
                     val p = e.optJSONObject("prescription") ?: e.getJSONObject("week_2")
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (sessionId != null) FilterChip(selected = e.getString("id") in skipped, onClick = {
                                 val id = e.getString("id"); skippedRaw = JSONArray((if (id in skipped) skipped - id else skipped + id).toList()).toString()
-                            }, label = { Text(if (e.getString("id") in skipped) "Skipped · tap to include" else "Skip this exercise") })
+                            }, label = { Text(if (e.getString("id") in skipped) stringResource(R.string.editor_skipped_tap_to_include) else stringResource(R.string.editor_skip_this_exercise)) })
                             Text("${index + 1}. ${e.getString("name")}", style = MaterialTheme.typography.titleMedium)
-                            Text("${p.getInt("working_sets")} sets × ${p.getString("reps")} reps · ${p.getInt("rest_seconds")}s rest${if (p.optBoolean("per_arm")) " · per arm" else ""}", style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.editor_exercise_summary, p.getInt("working_sets"), p.getString("reps"), p.getInt("rest_seconds"), if (p.optBoolean("per_arm")) stringResource(R.string.editor_per_arm_suffix) else ""), style = MaterialTheme.typography.bodySmall)
                             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                TextButton(enabled = !busy, onClick = { pending = e.toString(); pendingIndex = index }) { Text("Targets") }
-                                TextButton(enabled = !busy, onClick = { picker = index }) { Text("Replace") }
-                                IconButton(enabled = !busy && index > 0, onClick = { change { val list = rows.toMutableList(); java.util.Collections.swap(list, index, index - 1); it.put("exercises", JSONArray(list)) } }) { Icon(Icons.Outlined.ArrowUpward, "Move ${e.getString("name")} up", Modifier.size(18.dp)) }
-                                IconButton(enabled = !busy && index < rows.lastIndex, onClick = { change { val list = rows.toMutableList(); java.util.Collections.swap(list, index, index + 1); it.put("exercises", JSONArray(list)) } }) { Icon(Icons.Outlined.ArrowDownward, "Move ${e.getString("name")} down", Modifier.size(18.dp)) }
-                                IconButton(enabled = !busy, onClick = { change { it.put("exercises", JSONArray(rows.filterIndexed { i, _ -> i != index })) } }) { Icon(Icons.Outlined.DeleteOutline, "Remove ${e.getString("name")}", Modifier.size(18.dp)) }
+                                TextButton(enabled = !busy, onClick = { pending = e.toString(); pendingIndex = index }) { Text(stringResource(R.string.editor_targets)) }
+                                TextButton(enabled = !busy, onClick = { picker = index }) { Text(stringResource(R.string.editor_replace)) }
+                                IconButton(enabled = !busy && index > 0, onClick = { change { val list = rows.toMutableList(); java.util.Collections.swap(list, index, index - 1); it.put("exercises", JSONArray(list)) } }) { Icon(Icons.Outlined.ArrowUpward, stringResource(R.string.editor_move_up, e.getString("name")), Modifier.size(18.dp)) }
+                                IconButton(enabled = !busy && index < rows.lastIndex, onClick = { change { val list = rows.toMutableList(); java.util.Collections.swap(list, index, index + 1); it.put("exercises", JSONArray(list)) } }) { Icon(Icons.Outlined.ArrowDownward, stringResource(R.string.editor_move_down, e.getString("name")), Modifier.size(18.dp)) }
+                                IconButton(enabled = !busy, onClick = { change { it.put("exercises", JSONArray(rows.filterIndexed { i, _ -> i != index })) } }) { Icon(Icons.Outlined.DeleteOutline, stringResource(R.string.editor_remove, e.getString("name")), Modifier.size(18.dp)) }
                             }
                         }
                     }
                 }
                 error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
-                item { Text(if (sessionId != null) "Changes stay in this draft until you tap Save session. Sets already logged remain in History, even if their exercise is removed." else "Changes stay in this draft until you tap Save day.", style = MaterialTheme.typography.bodySmall) }
-                if (exists && sessionId == null) item { OutlinedButton(enabled = !busy, onClick = { confirmRest = true }, modifier = Modifier.fillMaxWidth()) { Text("Make ${source.dayLabel()} a rest day") } }
+                item { Text(if (sessionId != null) stringResource(R.string.editor_draft_note_session) else stringResource(R.string.editor_draft_note_day), style = MaterialTheme.typography.bodySmall) }
+                if (exists && sessionId == null) item { OutlinedButton(enabled = !busy, onClick = { confirmRest = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.editor_make_a_rest_day, source.dayLabel())) } }
             }
         }
     }
+    val alreadyInWorkout = stringResource(R.string.editor_that_exercise_is_already_in_this)
     pending?.let { raw ->
         PrescriptionDialog(raw, onDismiss = { pending = null }) { updated ->
             val id = updated.getString("id")
             val others = rows.filterIndexed { i, _ -> i != pendingIndex }
             val related = state.catalogItems.firstOrNull { id in it.relatedIds }?.relatedIds ?: setOf(id)
-            if (others.any { it.getString("id") in related }) error = "That exercise is already in this workout. Change its targets instead."
+            if (others.any { it.getString("id") in related }) error = alreadyInWorkout
             else change { val list = rows.toMutableList(); if (pendingIndex >= 0) list[pendingIndex] = updated else list.add(updated); it.put("exercises", JSONArray(list)) }
             pending = null
         }
     }
-    if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text("Discard changes?") }, text = { Text("Your saved routine will stay unchanged. Any custom exercises you created remain in your catalogue.") },
-        confirmButton = { TextButton(onClick = onClose) { Text("Discard changes") } }, dismissButton = { TextButton(onClick = { discard = false }) { Text("Keep editing") } })
-    if (confirmRest) AlertDialog(onDismissRequest = { confirmRest = false }, title = { Text("Make this a rest day?") }, text = { Text("Remove ${source.dayLabel()}'s scheduled workout. Its saved workout history and machine records remain.") },
+    if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text(stringResource(R.string.editor_discard_changes_title)) }, text = { Text(stringResource(R.string.editor_your_saved_routine_will_stay_unchanged)) },
+        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.editor_discard_changes_button)) } }, dismissButton = { TextButton(onClick = { discard = false }) { Text(stringResource(R.string.editor_keep_editing)) } })
+    if (confirmRest) AlertDialog(onDismissRequest = { confirmRest = false }, title = { Text(stringResource(R.string.editor_make_this_a_rest_day)) }, text = { Text(stringResource(R.string.editor_remove_s_scheduled_workout_its_saved, source.dayLabel())) },
         confirmButton = { TextButton(enabled = !busy, onClick = {
             try { PlanEditor.save(base, source, source, null, rest = true); vm.editDay(base, source, source, null, true) { onSaved(source) }; confirmRest = false }
             catch (e: Exception) { error = e.message; confirmRest = false }
-        }) { Text("Make rest day") } }, dismissButton = { TextButton(onClick = { confirmRest = false }) { Text("Cancel") } })
+        }) { Text(stringResource(R.string.editor_make_rest_day)) } }, dismissButton = { TextButton(onClick = { confirmRest = false }) { Text(stringResource(R.string.action_cancel)) } })
 }
 
 @Composable private fun PrescriptionDialog(raw: String, onDismiss: () -> Unit, onSave: (JSONObject) -> Unit) {
@@ -150,18 +153,19 @@ import org.json.JSONObject
     var rest by rememberSaveable(raw) { mutableStateOf(p.getInt("rest_seconds").toString()) }
     var perArm by rememberSaveable(raw) { mutableStateOf(p.optBoolean("per_arm")) }
     var error by remember { mutableStateOf<String?>(null) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Set targets") }, text = {
+    val repsPerArmLabel = stringResource(R.string.editor_reps_per_arm)
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.editor_set_targets)) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(exercise.getString("name"))
-            Text("Choose your targets for this day.", style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(sets, { sets = it }, label = { Text("Working sets") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-            OutlinedTextField(reps, { reps = it }, label = { Text("Rep target") }, singleLine = true)
-            OutlinedTextField(rest, { rest = it }, label = { Text("Rest seconds") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-            Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(perArm, modifier = Modifier.semantics { contentDescription = "Reps per arm" }, onCheckedChange = { perArm = it }); Text("Reps per arm") }
+            Text(stringResource(R.string.editor_choose_your_targets_for_this_day), style = MaterialTheme.typography.bodySmall)
+            OutlinedTextField(sets, { sets = it }, label = { Text(stringResource(R.string.editor_working_sets)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            OutlinedTextField(reps, { reps = it }, label = { Text(stringResource(R.string.editor_rep_target)) }, singleLine = true)
+            OutlinedTextField(rest, { rest = it }, label = { Text(stringResource(R.string.editor_rest_seconds)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(perArm, modifier = Modifier.semantics { contentDescription = repsPerArmLabel }, onCheckedChange = { perArm = it }); Text(repsPerArmLabel) }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
     }, confirmButton = { TextButton(onClick = {
         try { val result = JSONObject(raw).put("prescription", PlanEditor.prescription(PlanEditor.targets(sets, reps, rest, perArm))); onSave(result) }
         catch (e: Exception) { error = e.message }
-    }) { Text("Use these targets") } }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+    }) { Text(stringResource(R.string.editor_use_these_targets)) } }, dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } })
 }

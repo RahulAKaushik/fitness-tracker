@@ -16,10 +16,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.steadygym.GymViewModel
+import com.steadygym.R
 import com.steadygym.model.*
 
 @Composable fun CatalogBrowser(state: GymState, vm: GymViewModel, busy: Boolean, picking: Boolean = false,
@@ -32,9 +34,9 @@ import com.steadygym.model.*
     val rows = remember(state.catalogItems, query, scope, equipment, muscle) { ExerciseCatalog.search(state.catalogItems, query, scope, equipment, muscle) }
     Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(16.dp))
-        PageTitle(if (picking) "Choose a movement" else "Your exercise library", if (picking) "Find an exercise" else "Familiar first.")
+        PageTitle(if (picking) stringResource(R.string.catalog_choose_a_movement) else stringResource(R.string.catalog_your_exercise_library), if (picking) stringResource(R.string.catalog_find_an_exercise) else stringResource(R.string.catalog_familiar_first))
         Spacer(Modifier.height(12.dp))
-        OutlinedTextField(query, { query = it }, label = { Text("Search name or alias") }, trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, "Clear search") } }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.catalog_search_name_or_alias)) }, trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, stringResource(R.string.catalog_clear_search)) } }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("My exercises", "All exercises", "Scheduled", "Previously done").forEach { label -> FilterChip(scope == label, onClick = { scope = label }, label = { Text(label) }) }
         }
@@ -42,7 +44,7 @@ import com.steadygym.model.*
             CatalogFilter(equipment, listOf("All equipment") + state.catalogItems.map { it.definition.equipment }.distinct().sorted(), Modifier.weight(1f)) { equipment = it }
             CatalogFilter(muscle, listOf("All muscles") + state.catalogItems.flatMap { it.definition.muscles }.distinct().sorted(), Modifier.weight(1f)) { muscle = it }
         }
-        Text("${rows.size} ${if (rows.size == 1) "result" else "results"} · ${if (scope == "My exercises") "scheduled, previously done or custom" else "aliases included in search"}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
+        Text("${rows.size} ${if (rows.size == 1) stringResource(R.string.catalog_result) else stringResource(R.string.catalog_results)} · ${if (scope == "My exercises") stringResource(R.string.catalog_scheduled_previously_done_or_custom) else stringResource(R.string.catalog_aliases_included_in_search)}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
         LazyColumn(Modifier.weight(1f).testTag("catalogList"), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
             items(rows, key = { it.definition.id }) { item ->
                 val added = item.relatedIds.any { it in excludedIds }
@@ -51,25 +53,25 @@ import com.steadygym.model.*
                         Text(item.definition.name, fontWeight = FontWeight.SemiBold)
                         Text((listOf(item.definition.equipment) + item.definition.muscles).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         val labels = buildList {
-                            if (added && picking) add("Already in this day")
-                            if (item.scheduledDays.isNotEmpty()) add("Scheduled: ${item.scheduledDays.joinToString { it.take(3).dayLabel() }}")
-                            if (item.performed) add("Previously done")
-                            if (item.custom) add("Custom")
+                            if (added && picking) add(stringResource(R.string.catalog_already_in_this_day))
+                            if (item.scheduledDays.isNotEmpty()) add(stringResource(R.string.catalog_scheduled, item.scheduledDays.joinToString { it.take(3).dayLabel() }))
+                            if (item.performed) add(stringResource(R.string.catalog_previously_done))
+                            if (item.custom) add(stringResource(R.string.catalog_custom))
                         }
                         if (labels.isNotEmpty()) Text(labels.joinToString(" · "), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
-                        if (item.exercise.name != item.definition.name) Text("Your saved name: ${item.exercise.name}", style = MaterialTheme.typography.bodySmall)
+                        if (item.exercise.name != item.definition.name) Text(stringResource(R.string.catalog_your_saved_name, item.exercise.name), style = MaterialTheme.typography.bodySmall)
                         val alias = (item.definition.aliases + item.records.map { it.name }).distinctBy(::normalizeExerciseName).filter { normalizeExerciseName(it) != normalizeExerciseName(item.definition.name) }.take(3)
-                        if (alias.isNotEmpty()) Text("Also called: ${alias.joinToString()}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (alias.isNotEmpty()) Text(stringResource(R.string.catalog_also_called, alias.joinToString()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
             if (rows.isEmpty()) item {
-                InfoCard("No matches in this view", "Try All exercises, clear the filters, or create a custom exercise below.")
-                TextButton(onClick = { scope = "All exercises"; equipment = "All equipment"; muscle = "All muscles" }) { Text("Search the full catalogue") }
+                InfoCard(stringResource(R.string.catalog_no_matches_in_this_view), stringResource(R.string.catalog_try_all_exercises_clear_the_filters))
+                TextButton(onClick = { scope = "All exercises"; equipment = "All equipment"; muscle = "All muscles" }) { Text(stringResource(R.string.catalog_search_the_full_catalogue)) }
             }
             item {
-                OutlinedButton(enabled = !busy, onClick = { creating = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text("Create custom exercise") }
-                Text("Known aliases share one catalogue entry. Equipment and grip variations stay separate. Your existing logs are never merged automatically.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedButton(enabled = !busy, onClick = { creating = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.catalog_create_custom_exercise)) }
+                Text(stringResource(R.string.catalog_known_aliases_share_one_catalogue_entry), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -91,35 +93,36 @@ import com.steadygym.model.*
     var recordId by rememberSaveable(item.definition.id) { mutableStateOf(item.exercise.id) }
     val selected = item.records.firstOrNull { it.id == recordId } ?: item.exercise
     val sets = state.sets.filter { it.exerciseId in item.relatedIds }
-    fun video(url: String) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }.onFailure { vm.message.value = "No browser could open this link." } }
+    val noBrowser = stringResource(R.string.catalog_no_browser_could_open_this_link)
+    fun video(url: String) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }.onFailure { vm.message.value = noBrowser } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { PageTitle(item.definition.equipment, item.definition.name, (item.definition.muscles + item.definition.category).joinToString(" · ")) }
-        if (item.definition.aliases.isNotEmpty()) item { Text("Also called: ${item.definition.aliases.joinToString()}", style = MaterialTheme.typography.bodyMedium) }
+        if (item.definition.aliases.isNotEmpty()) item { Text(stringResource(R.string.catalog_also_called, item.definition.aliases.joinToString()), style = MaterialTheme.typography.bodyMedium) }
         item {
             Box {
-                Button(enabled = !busy, onClick = { dayMenu = true }, modifier = Modifier.fillMaxWidth()) { Text("Add to a workout day") }
+                Button(enabled = !busy, onClick = { dayMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.catalog_add_to_a_workout_day)) }
                 DropdownMenu(dayMenu, onDismissRequest = { dayMenu = false }) { PlanParser.days.forEach { day -> DropdownMenuItem(text = { Text(day.dayLabel()) }, onClick = { dayMenu = false; onAdd(day, selected) }) } }
             }
         }
         if (item.records.isNotEmpty()) item {
-            SectionTitle("Your saved entries")
-            Text("Reuse a saved entry to keep its machine and weight history. Separate existing entries remain separate.", style = MaterialTheme.typography.bodySmall)
+            SectionTitle(stringResource(R.string.catalog_your_saved_entries))
+            Text(stringResource(R.string.catalog_reuse_a_saved_entry_to_keep), style = MaterialTheme.typography.bodySmall)
             item.records.forEach { e ->
                 Row(Modifier.fillMaxWidth()) {
                     RadioButton(selected.id == e.id, onClick = { recordId = e.id })
-                    TextButton(onClick = { recordId = e.id; onRecord(e) }) { Text("${e.name} · ${state.sets.count { it.exerciseId == e.id }} sets") }
+                    TextButton(onClick = { recordId = e.id; onRecord(e) }) { Text(stringResource(R.string.catalog_saved_entry_sets, e.name, state.sets.count { it.exerciseId == e.id })) }
                 }
             }
         }
         item { PersonalGuideCard(selected.id, state, vm, busy) }
-        item { InfoCard("How to perform it", item.definition.instructions.ifBlank { selected.cues.ifBlank { "No instructions saved. Use the video search below." } }) }
-        if (item.definition.category in listOf("cardio", "stretching")) item { InfoCard("Reference movement", "The current workout log records kg and reps. Time and distance logging are not available yet.") }
+        item { InfoCard(stringResource(R.string.common_how_to_perform_it), item.definition.instructions.ifBlank { selected.cues.ifBlank { stringResource(R.string.catalog_no_instructions_saved_use_the_video) } }) }
+        if (item.definition.category in listOf("cardio", "stretching")) item { InfoCard(stringResource(R.string.catalog_reference_movement), stringResource(R.string.catalog_the_current_workout_log_records_kg)) }
         item {
-            (selected.videoUrl ?: item.definition.videoUrl)?.let { url -> FilledTonalButton(onClick = { video(url) }, modifier = Modifier.fillMaxWidth()) { Text("Open video guide") } }
-            OutlinedButton(onClick = { video("https://www.youtube.com/results?search_query=${Uri.encode(item.definition.name + " exercise technique tutorial")}") }, modifier = Modifier.fillMaxWidth()) { Text("Find videos on YouTube") }
+            (selected.videoUrl ?: item.definition.videoUrl)?.let { url -> FilledTonalButton(onClick = { video(url) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.common_open_video_guide)) } }
+            OutlinedButton(onClick = { video("https://www.youtube.com/results?search_query=${Uri.encode(item.definition.name + " exercise technique tutorial")}") }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.catalog_find_videos_on_youtube)) }
         }
-        item { InfoCard("Your history", "${sets.size} logged sets · ${sets.map { it.sessionId }.distinct().size} workouts" + if (item.scheduledDays.isEmpty()) "\nNot currently scheduled" else "\nScheduled: ${item.scheduledDays.joinToString { it.dayLabel() }}") }
-        item { Text("Instructions: ${item.definition.source}. Catalogue: Free Exercise DB (public domain), starter plan and your custom entries.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { InfoCard(stringResource(R.string.catalog_your_history), stringResource(R.string.catalog_logged_sets_workouts, sets.size, sets.map { it.sessionId }.distinct().size) + if (item.scheduledDays.isEmpty()) stringResource(R.string.catalog_history_not_scheduled) else stringResource(R.string.catalog_history_scheduled_days, item.scheduledDays.joinToString { it.dayLabel() })) }
+        item { Text(stringResource(R.string.catalog_instructions_catalogue_free_exercise_db_public, item.definition.source), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -129,18 +132,18 @@ import com.steadygym.model.*
     var muscle by rememberSaveable { mutableStateOf("") }
     var notes by rememberSaveable { mutableStateOf("") }
     val matches = remember(name, state.catalogItems) { if (name.length < 3) emptyList() else ExerciseCatalog.search(state.catalogItems, name, "All exercises", "All equipment", "All muscles").take(3) }
-    AlertDialog(onDismissRequest = { if (!busy) dismiss() }, title = { Text("Custom exercise") }, text = {
+    AlertDialog(onDismissRequest = { if (!busy) dismiss() }, title = { Text(stringResource(R.string.catalog_custom_exercise)) }, text = {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { OutlinedTextField(name, { if (it.length <= 100) name = it }, label = { Text("Exercise name") }, singleLine = true) }
+            item { OutlinedTextField(name, { if (it.length <= 100) name = it }, label = { Text(stringResource(R.string.catalog_exercise_name)) }, singleLine = true) }
             if (matches.isNotEmpty()) {
-                item { Text("Existing matches — reuse one if it is the same movement:", style = MaterialTheme.typography.bodySmall) }
+                item { Text(stringResource(R.string.catalog_existing_matches_reuse_one_if_it), style = MaterialTheme.typography.bodySmall) }
                 items(matches) { item -> TextButton(onClick = { saved(item) }) { Text(item.definition.name) } }
             }
             item { CatalogFilter(equipment, listOf("Unspecified", "Barbell", "Dumbbell", "Cable", "Machine", "Bodyweight", "Kettlebells", "Bands", "Other")) { equipment = it } }
-            item { OutlinedTextField(muscle, { if (it.length <= 60) muscle = it.lowercase() }, label = { Text("Primary muscle (optional)") }, singleLine = true) }
-            item { OutlinedTextField(notes, { if (it.length <= 10000) notes = it }, label = { Text("Technique notes (optional)") }, minLines = 2) }
+            item { OutlinedTextField(muscle, { if (it.length <= 60) muscle = it.lowercase() }, label = { Text(stringResource(R.string.catalog_primary_muscle_optional)) }, singleLine = true) }
+            item { OutlinedTextField(notes, { if (it.length <= 10000) notes = it }, label = { Text(stringResource(R.string.catalog_technique_notes_optional)) }, minLines = 2) }
         }
     }, confirmButton = { TextButton(enabled = !busy && name.trim().length >= 2, onClick = {
         vm.saveCustom(name, equipment, muscle, notes) { id -> vm.state.value?.catalogItems?.firstOrNull { it.definition.id == id }?.let(saved) }
-    }) { Text("Save exercise") } }, dismissButton = { TextButton(enabled = !busy, onClick = dismiss) { Text("Cancel") } })
+    }) { Text(stringResource(R.string.catalog_save_exercise)) } }, dismissButton = { TextButton(enabled = !busy, onClick = dismiss) { Text(stringResource(R.string.action_cancel)) } })
 }

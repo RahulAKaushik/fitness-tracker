@@ -63,12 +63,12 @@ class RestTimer(private val context: Context) {
         if (s.token != token || s.delivered || s.seconds() > 0) return@synchronized
         write(s.copy(delivered = true))
         if (!s.alerts || !notificationsAllowed()) return@synchronized
-        val channel = NotificationChannel("rest_complete", "Rest complete", NotificationManager.IMPORTANCE_DEFAULT).apply { enableVibration(true) }
+        val channel = NotificationChannel("rest_complete", context.getString(R.string.rest_notification_channel), NotificationManager.IMPORTANCE_DEFAULT).apply { enableVibration(true) }
         notifications.createNotificationChannel(channel)
         val open = PendingIntent.getActivity(context, 22, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         try {
             notifications.notify(21, NotificationCompat.Builder(context, "rest_complete").setSmallIcon(R.drawable.ic_rest)
-                .setContentTitle("Rest complete").setContentText(s.label).setContentIntent(open).setAutoCancel(true).build())
+                .setContentTitle(context.getString(R.string.rest_notification_title)).setContentText(s.label).setContentIntent(open).setAutoCancel(true).build())
         } catch (_: SecurityException) { /* Permission may change after checking. */ }
     }
     fun cancel() = synchronized(lock) { alarms.cancel(intent()); notifications.cancel(21); prefs.edit().remove("state").commit(); Unit }
