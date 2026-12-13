@@ -28,9 +28,15 @@ data class CatalogItem(val definition: CatalogExercise, val records: List<Exerci
     val searchText: String = normalizeExerciseName((listOf(definition.name, definition.equipment, definition.category) + definition.aliases + definition.muscles + records.map { it.name }).joinToString(" "))
 }
 
+// Compiled once: the catalogue is rebuilt after every action and each rebuild normalises hundreds of names.
+private val DB_WORD = Regex("\\bdb\\b")
+private val BB_WORD = Regex("\\bbb\\b")
+private val NOT_ALPHANUMERIC = Regex("[^a-z0-9]+")
+private val WHITESPACE = Regex("\\s+")
+
 fun normalizeExerciseName(text: String): String = text.lowercase(Locale.ROOT)
-    .replace(Regex("\\bdb\\b"), "dumbbell").replace(Regex("\\bbb\\b"), "barbell")
-    .replace(Regex("[^a-z0-9]+"), " ").trim().replace(Regex("\\s+"), " ")
+    .replace(DB_WORD, "dumbbell").replace(BB_WORD, "barbell")
+    .replace(NOT_ALPHANUMERIC, " ").trim().replace(WHITESPACE, " ")
 
 /** Only exact normalized aliases link records. Similar names alone never merge loads or machine IDs. */
 class ExerciseCatalog(val entries: List<CatalogExercise>) {
@@ -74,12 +80,13 @@ class ExerciseCatalog(val entries: List<CatalogExercise>) {
     companion object {
         fun parse(raw: String) = ExerciseCatalog(JSONArray(raw).objects().map(CatalogExercise::parse))
         fun search(items: List<CatalogItem>, query: String, scope: String, equipment: String, muscle: String): List<CatalogItem> {
-            val tokens = normalizeExerciseName(query).split(' ').filter(String::isNotBlank)
+            val normalizedQuery = normalizeExerciseName(query)
+            val tokens = normalizedQuery.split(' ').filter(String::isNotBlank)
             return items.filter { item ->
                 (when(scope) { "My exercises" -> item.personal; "Scheduled" -> item.scheduledDays.isNotEmpty(); "Previously done" -> item.performed; else -> true }) &&
                     (equipment == "All equipment" || item.definition.equipment == equipment) &&
                     (muscle == "All muscles" || muscle in item.definition.muscles) && tokens.all { it in item.searchText }
-            }.sortedWith(compareByDescending<CatalogItem> { normalizeExerciseName(it.definition.name) == normalizeExerciseName(query) }.thenByDescending { it.personal }.thenBy { it.definition.name })
+            }.sortedWith(compareByDescending<CatalogItem> { normalizeExerciseName(it.definition.name) == normalizedQuery }.thenByDescending { it.personal }.thenBy { it.definition.name })
         }
     }
 }

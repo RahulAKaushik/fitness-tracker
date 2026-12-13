@@ -91,6 +91,14 @@ class PlanEditorCatalogTest {
         val b = a.copy(id = "b", name = "Second")
         assertNull(ExerciseCatalog(listOf(a, b)).match("unknown", "shared name"))
     }
+    @Test fun nameNormalisationIgnoresCaseAndPunctuationAndExpandsOnlyStandaloneAbbreviations() {
+        assertEquals("incline dumbbell bench press", normalizeExerciseName("  Incline DB bench-press!  "))
+        assertEquals("barbell back squat", normalizeExerciseName("BB back squat"))
+        assertEquals("one arm dumbbell row", normalizeExerciseName("One-Arm DB Row"))
+        assertEquals("dbl grip bbq", normalizeExerciseName("DBL grip BBQ"))
+        assertEquals("a b c", normalizeExerciseName("a \t b\n\nc"))
+        assertEquals("", normalizeExerciseName(" -- "))
+    }
     @Test fun invalidTargetsAreRejected() {
         assertThrows(IllegalArgumentException::class.java) { PlanEditor.targets("0", "10", "90", false) }
         assertThrows(IllegalArgumentException::class.java) { PlanEditor.targets("2", "", "90", false) }
