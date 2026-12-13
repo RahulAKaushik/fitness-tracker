@@ -87,6 +87,32 @@ fun JSONObject.requiredText(key: String): String {
 }
 
 data class Machine(val id: String, val exerciseId: String, val name: String, val notes: String, val photo: String?)
+
+/** What happens to the sets logged on a machine that is being removed. */
+sealed interface SetsOfRemovedMachine {
+    /** The sets stay and now belong to another machine of the same exercise, under that machine's name. */
+    data class MoveToMachine(val machineId: String) : SetsOfRemovedMachine
+    /** The sets stay and are recorded as free weights, like any set logged without a machine. */
+    data object FreeWeights : SetsOfRemovedMachine
+    /** The sets are deleted for good. */
+    data object Delete : SetsOfRemovedMachine
+}
+
+object MachineRemoval {
+    private val spaces = Regex("\\s+")
+    private fun key(m: Machine) = m.name.trim().lowercase(Locale.ROOT).replace(spaces, " ")
+
+    /**
+     * The machine to offer first when the sets of [machine] have to go somewhere: another machine of the same
+     * exercise with the same name (the usual cause is adding one twice), otherwise the one with the most logged sets.
+     * Null when there is no other machine, which means free weights.
+     */
+    fun suggestedTarget(machine: Machine, machines: List<Machine>, sets: List<LoggedSet>): String? {
+        val others = machines.filter { it.exerciseId == machine.exerciseId && it.id != machine.id }
+        others.firstOrNull { key(it) == key(machine) }?.let { return it.id }
+        return others.maxWithOrNull(compareBy<Machine> { m -> sets.count { it.machineId == m.id } }.thenByDescending { it.name.lowercase(Locale.ROOT) })?.id
+    }
+}
 data class Session(val id: String, val day: String, val label: String, val startedAt: Long, val endedAt: Long?, val planJson: String,
     val workingJson: String? = null, val skipped: Set<String> = emptySet()) {
     val currentPlanJson: String get() = workingJson ?: planJson

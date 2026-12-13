@@ -10,7 +10,7 @@ The repository includes a neutral **example routine**, not a person's training r
 - Edit, reorder and replace exercises; move or swap recurring workout days.
 - Edit a single session without changing the weekly routine; skip exercises and reopen a finished session.
 - Browse 883 offline exercise entries, aliases and personal/scheduled/previously performed views.
-- Record kg and reps per set, use repeat/Undo, and save machine photos and setup notes.
+- Record kg and reps per set, use repeat/Undo, and save machine photos and setup notes. Remove a machine you no longer use; if it has logged sets you choose whether they move to another machine, to free weights, or are deleted.
 - Save personal technique checklists and preferred video links independently of imported plans.
 - Use a persistent rest timer, with optional Android notification and precise-alarm access.
 - Export/restore full backups, including photos, and enable local backup reminders.
@@ -97,7 +97,7 @@ Paths beginning with `model/`, `data/`, `ui/` or a Kotlin filename in this table
 
 1. **UI changes:** keep optional controls unobtrusive. Check scrolling with the keyboard open, large system text and content descriptions. Add a UI test when a change affects navigation, saved state or logging. A new full-screen page is a new `Screen` class in `Screens.kt` (ids only, so it survives rotation and process death) plus one branch in `GymApp.kt`.
    - **Wording:** put text that is only displayed in `strings.xml` and read it with `stringResource(R.string.name, args)`. Pass numbers as `%1$s` arguments so they print exactly as before, and outside a composable read the text first (`val text = stringResource(...)`) and use it in the click handler. Keep text that is saved, compared or used as a key in code: weekday names, the catalogue scope and filter names, custom-exercise equipment, the stored `Free weights / no machine` name, URLs, MIME types, JSON keys and test tags. Translating those would change saved data or break filters. Where such a key is also shown, map it to a label for display (see the `label` parameter of `CatalogFilter` in `CatalogScreen.kt`) instead of renaming the key. Messages raised by the ViewModel, repository and model are still plain English strings because tests assert their exact wording.
-2. **Exercise identity:** preserve existing exercise and machine IDs. Similar names do not prove that two movements or machine loads are comparable. Alias discovery must not silently merge historical records.
+2. **Exercise identity:** preserve existing exercise and machine IDs. Similar names do not prove that two movements or machine loads are comparable. Alias discovery must not silently merge historical records. A machine's sets are moved or deleted only when the person chooses so while removing it (`GymRepository.removeMachine`, one transaction), never as a side effect.
 3. **Storage changes:** increment the SQLite schema version and implement an additive migration. Test populated old databases, not only new installations. Do not drop/recreate production tables to implement an upgrade.
 4. **Backups:** update export and restore together when adding persisted fields. Maintain supported older formats, validate before replacing live data, and test photo round trips and malformed archives.
 5. **Session changes:** weekly edits must not rewrite active/historical snapshots. Session-only edits preserve the original snapshot and existing sets. Retain the single-active-session invariant.

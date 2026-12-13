@@ -137,6 +137,15 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Removes [id]; [then] says what happens to the sets logged on it (needed only when there are some). */
+    fun removeMachine(id: String, then: SetsOfRemovedMachine?, done: () -> Unit) = run("Machine removed.", done) {
+        val deleted = repository.removeMachine(id, then).toSet()
+        if (deleted.isNotEmpty()) {
+            if (timer.read()?.setId in deleted) timer.cancel()
+            if (undoSetId.value in deleted) undoSetId.value = null
+        }
+    }
+
     private fun copyPhoto(uri: Uri): String {
         val resolver = getApplication<Application>().contentResolver
         val temp = File.createTempFile("machine-", ".image", getApplication<Application>().cacheDir)

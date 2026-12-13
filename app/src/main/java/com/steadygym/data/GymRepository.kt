@@ -42,6 +42,9 @@ private class GymDatabase(context: Context) : SQLiteOpenHelper(context, "steady-
     private fun createCatalog(db: SQLiteDatabase) { db.execSQL("CREATE TABLE custom_exercises (id TEXT PRIMARY KEY, json TEXT NOT NULL)") }
 }
 
+/** Stored as the machine name of every set logged without a machine. */
+const val FREE_WEIGHTS = "Free weights / no machine"
+
 /** Plan imports never modify historical rows. Each session holds its own plan snapshot. */
 class GymRepository(private val context: Context) {
     private val helper = GymDatabase(context)
@@ -53,7 +56,7 @@ class GymRepository(private val context: Context) {
         val raw = db.rawQuery("SELECT json FROM plan WHERE id=1", null).use { if (it.moveToFirst()) it.getString(0) else null }
             ?: context.assets.open("starter_plan.json").bufferedReader().use { it.readText() }.also { importPlan(it) }
         val state = GymState(PlanParser.parse(raw),
-            db.rawQuery("SELECT * FROM machines ORDER BY name COLLATE NOCASE", null).collect { Machine(s("id"), s("exercise_id"), s("name"), s("notes"), nullable("photo")) },
+            db.rawQuery("SELECT * FROM machines ORDER BY name COLLATE NOCASE", null).collect { toMachine() },
             db.rawQuery("SELECT * FROM sessions ORDER BY started DESC", null).collect { toSession() },
             db.rawQuery("SELECT * FROM sets ORDER BY logged ASC, rowid ASC", null).collect { LoggedSet(s("id"), s("session_id"), s("exercise_id"), s("exercise_name"), s("slot_id"), nullable("machine_id"), s("machine_name"), getDouble(getColumnIndexOrThrow("weight")), getInt(getColumnIndexOrThrow("reps")), l("logged")) },
             db.rawQuery("SELECT json FROM custom_exercises ORDER BY id", null).collect { CatalogExercise.parse(JSONObject(getString(0))) })
@@ -91,6 +94,7 @@ class GymRepository(private val context: Context) {
     fun currentPlanRaw(): String = db.rawQuery("SELECT json FROM plan WHERE id=1", null).use { if (it.moveToFirst()) it.getString(0) else null } ?: read().plan.raw
     /** The weekday of the unfinished workout, or null when none is active. */
     fun activeDay(): String? = db.rawQuery("SELECT day FROM sessions WHERE ended IS NULL", null).use { if (it.moveToFirst()) it.getString(0) else null }
+    private fun machineById(id: String): Machine? = db.rawQuery("SELECT * FROM machines WHERE id=?", arrayOf(id)).collect { toMachine() }.firstOrNull()
     private fun activeSessionId(): String? = db.rawQuery("SELECT id FROM sessions WHERE ended IS NULL", null).use { if (it.moveToFirst()) it.getString(0) else null }
     private fun sessionById(id: String): Session? = db.rawQuery("SELECT * FROM sessions WHERE id=?", arrayOf(id)).collect { toSession() }.firstOrNull()
 
@@ -142,7 +146,7 @@ class GymRepository(private val context: Context) {
         require(machine == null || machine.exerciseId == exerciseId) { "This machine belongs to a different exercise." }
         val cv = values("id" to (editing?.id ?: UUID.randomUUID().toString()), "session_id" to sessionId,
             "exercise_id" to exerciseId, "exercise_name" to exerciseName, "slot_id" to slotId,
-            "machine_id" to machine?.id, "machine_name" to (editing?.machineName ?: machine?.name ?: "Free weights / no machine"),
+            "machine_id" to machine?.id, "machine_name" to (editing?.machineName ?: machine?.name ?: FREE_WEIGHTS),
             "weight" to weight, "reps" to reps, "logged" to (editing?.loggedAt ?: System.currentTimeMillis()))
         if (editing == null) {
             val session = sessionById(sessionId) ?: throw IllegalArgumentException("This workout no longer exists.")
@@ -162,6 +166,34 @@ class GymRepository(private val context: Context) {
         if (db.update("machines", cv, "id=?", arrayOf(id)) == 0) db.insertOrThrow("machines", null, cv)
         if (!db.inTransaction()) removeUnusedPhotos()
         return id
+    }
+
+    /**
+     * Removes a machine, with its notes and photo. A machine that has logged sets cannot simply vanish (the sets
+     * point at it), so [then] says where they go; it is required exactly when there are sets. All of it happens in
+     * one transaction: either the machine is gone and its sets are dealt with, or nothing changed.
+     * Returns the ids of the sets that were deleted, so the caller can drop anything that refers to them.
+     */
+    fun removeMachine(id: String, then: SetsOfRemovedMachine? = null): List<String> {
+        val deleted = transaction {
+            val machine = machineById(id) ?: throw IllegalArgumentException("This machine no longer exists.")
+            val used = db.rawQuery("SELECT id FROM sets WHERE machine_id=?", arrayOf(id)).collect { getString(0) }
+            var gone = emptyList<String>()
+            if (used.isNotEmpty()) when (then) {
+                null -> throw IllegalArgumentException("Choose what happens to the logged sets of this machine.")
+                is SetsOfRemovedMachine.MoveToMachine -> {
+                    val target = machineById(then.machineId)
+                    require(target != null && target.id != id && target.exerciseId == machine.exerciseId) { "Choose another machine for the same exercise." }
+                    db.update("sets", values("machine_id" to target.id, "machine_name" to target.name), "machine_id=?", arrayOf(id))
+                }
+                SetsOfRemovedMachine.FreeWeights -> db.update("sets", values("machine_id" to null, "machine_name" to FREE_WEIGHTS), "machine_id=?", arrayOf(id))
+                SetsOfRemovedMachine.Delete -> { db.delete("sets", "machine_id=?", arrayOf(id)); gone = used }
+            }
+            check(db.delete("machines", "id=?", arrayOf(id)) == 1) { "The machine could not be removed." }
+            gone
+        }
+        removeUnusedPhotos()
+        return deleted
     }
 
     fun exportBackup(output: OutputStream) {
@@ -300,6 +332,7 @@ class GymRepository(private val context: Context) {
     }
 }
 
+private fun Cursor.toMachine() = Machine(s("id"), s("exercise_id"), s("name"), s("notes"), nullable("photo"))
 private fun Cursor.toSession() = Session(s("id"), s("day"), s("label"), l("started"), nullable("ended")?.toLong(), s("plan_json"), nullable("working_json"), JSONArray(s("skipped")).strings().toSet())
 private fun Cursor.s(name: String) = getString(getColumnIndexOrThrow(name))
 private fun Cursor.l(name: String) = getLong(getColumnIndexOrThrow(name))

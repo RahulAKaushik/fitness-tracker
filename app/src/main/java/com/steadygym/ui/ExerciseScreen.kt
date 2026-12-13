@@ -47,6 +47,8 @@ import java.io.File
     val machine = machines.firstOrNull { it.id == machineId }
     var machineDialog by rememberSaveable { mutableStateOf(false) }
     var editingMachineId by rememberSaveable { mutableStateOf<String?>(null) }
+    var removingMachineId by rememberSaveable { mutableStateOf<String?>(null) }
+    val removingMachine = state.machines.firstOrNull { it.id == removingMachineId }
     val editingMachine = state.machines.firstOrNull { it.id == editingMachineId }
     val previous = state.sets.filter { it.exerciseId == exerciseId && it.machineId == machine?.id && it.sessionId != active?.id }
     val last = previous.lastOrNull()
@@ -115,9 +117,10 @@ import java.io.File
                 }
                 machine?.photo?.let { AsyncImage(File(vm.repository.photoDir, it), stringResource(R.string.exercise_photo_of, machine.name), Modifier.fillMaxWidth().heightIn(max = 220.dp)) }
                 if (!machine?.notes.isNullOrBlank()) Text(machine!!.notes, style = MaterialTheme.typography.bodyMedium)
-                Row {
+                FlowRow {
                     TextButton(onClick = { editingMachineId = null; machineDialog = true }) { Icon(Icons.Outlined.Add, null); Text(stringResource(R.string.exercise_add_machine)) }
                     if (machine != null) TextButton(onClick = { editingMachineId = machine.id; machineDialog = true }) { Text(stringResource(R.string.common_edit_machine)) }
+                    if (machine != null) TextButton(enabled = !busy, onClick = { removingMachineId = machine.id }) { Text(stringResource(R.string.machine_remove_machine)) }
                 }
             }
         }
@@ -168,6 +171,7 @@ import java.io.File
         }
     }
     if (machineDialog) MachineDialog(exerciseId, editingMachine, vm, busy, onDismiss = { machineDialog = false }) { id -> machineId = id; machineDialog = false }
+    removingMachine?.let { m -> RemoveMachineDialog(m, state, vm, busy, onDismiss = { removingMachineId = null }) { next -> machineId = next; removingMachineId = null } }
     editing?.let { set -> EditSetDialog(set, state, vm, busy) { editing = null } }
     deleting?.let { set -> DeleteSetDialog(set, vm, busy) { deleting = null } }
 }

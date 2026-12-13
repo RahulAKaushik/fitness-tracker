@@ -297,6 +297,21 @@
     <string name="machine_camera">Camera</string>
     <string name="machine_photos_are_copied_into_the_app">Photos are copied into the app and stored on this phone.</string>
     <string name="machine_save_machine">Save machine</string>
+    <string name="machine_remove_machine">Remove machine</string>
+    <string name="machine_remove_title">Remove “%1$s”?</string>
+    <string name="machine_remove_unused">No workout used this machine. Its notes and photo are deleted with it.</string>
+    <string name="machine_remove_used">This machine has %1$s logged %2$s in %3$s %4$s. What should happen to them? Its notes and photo are deleted with the machine.</string>
+    <string name="machine_word_set">set</string>
+    <string name="machine_word_sets">sets</string>
+    <string name="machine_move_to">Move them to “%1$s”</string>
+    <string name="machine_move_to_suggested">Move them to “%1$s” (suggested)</string>
+    <string name="machine_move_to_free">Move them to free weights (no machine)</string>
+    <string name="machine_delete_the_sets">Delete them permanently</string>
+    <string name="machine_remove_confirm">Remove machine</string>
+    <string name="machine_delete_confirm">Delete machine and sets</string>
+    <string name="machine_delete_title">Delete %1$s %2$s for good?</string>
+    <string name="machine_delete_warning">This cannot be undone. If you are unsure, move the sets to another machine instead, or save a backup first (Plan tab).</string>
+    <string name="machine_keep_them">Keep them</string>
     <!-- Personal technique guide -->
     <string name="guide_my_setup_checklist">My setup checklist</string>
     <string name="guide_save_your_own_cues_and_preferred">Save your own cues and preferred demonstration. Machine-specific seat settings stay with your machine.</string>
