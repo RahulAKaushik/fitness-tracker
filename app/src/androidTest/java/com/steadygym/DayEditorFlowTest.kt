@@ -20,9 +20,15 @@ class DayEditorFlowTest {
         app().repository.close(); app().deleteDatabase("steady-gym.db")
         return ActivityScenario.launch(MainActivity::class.java)
     }
+    /**
+     * Wait until the workouts have loaded. The bottom navigation (including its "Exercises" tab) is
+     * already visible on the loading screen, so waiting on a tab label is not enough: tapping it
+     * early shows nothing to search yet. The day chips only exist once the state has loaded.
+     */
+    private fun ready() { compose.waitUntil(15000) { compose.onAllNodesWithText("Mon").fetchSemanticsNodes().isNotEmpty() } }
     @Test fun replaceFromCatalogReorderAndSwapDayWithDraftSurvivingRecreation() {
         launch().use { scenario ->
-            compose.waitUntil(15000) { compose.onAllNodesWithText("Mon").fetchSemanticsNodes().isNotEmpty() }
+            ready()
             compose.onNodeWithText("Mon").performClick()
             compose.onNodeWithText("Edit workout / move day").performClick()
             compose.onNodeWithTag("dayEditorList").performScrollToNode(hasText("Replace"))
@@ -58,7 +64,7 @@ class DayEditorFlowTest {
     }
     @Test fun aliasesSearchOutsideOriginalPlanAndCancelLeaveRoutineUntouched() {
         launch().use {
-            compose.waitUntil(15000) { compose.onAllNodesWithText("Exercises").fetchSemanticsNodes().isNotEmpty() }
+            ready()
             val raw = app().repository.read().plan.raw
             compose.onNodeWithText("Exercises").performClick()
             compose.onNodeWithText("Search name or alias").performTextInput("incline db bench press")
