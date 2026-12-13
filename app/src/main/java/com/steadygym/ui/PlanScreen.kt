@@ -58,7 +58,7 @@ import java.time.LocalDate
         item {
             InfoCard(stringResource(R.string.plan_last_successful_backup), if (state.preferences.lastBackupAt == 0L) stringResource(R.string.plan_no_successful_export_recorded_on_this) else state.preferences.lastBackupAt.dateLabel())
             Text(stringResource(R.string.plan_remind_me_to_back_up_after), style = MaterialTheme.typography.bodyMedium)
-            CatalogFilter(if (state.preferences.reminderSessions == 0) "Off" else state.preferences.reminderSessions.toString(), listOf("Off", "1", "3", "5", "10", "20")) { value -> vm.updatePreferences { it.copy(reminderSessions = value.toIntOrNull() ?: 0) } }
+            CatalogFilter(if (state.preferences.reminderSessions == 0) "Off" else state.preferences.reminderSessions.toString(), listOf("Off", "1", "3", "5", "10", "20"), label = { if (it == "Off") stringResource(R.string.plan_reminder_off) else it }) { value -> vm.updatePreferences { it.copy(reminderSessions = value.toIntOrNull() ?: 0) } }
             Text(stringResource(R.string.plan_plan_json_is_just_your_routine), style = MaterialTheme.typography.bodySmall)
         }
         item { Text(stringResource(R.string.plan_workouts_and_photos_stay_inside_this), style = MaterialTheme.typography.bodyMedium) }

@@ -46,6 +46,7 @@
     <string name="plan_last_successful_backup">Last successful backup</string>
     <string name="plan_no_successful_export_recorded_on_this">No successful export recorded on this installation.</string>
     <string name="plan_remind_me_to_back_up_after">Remind me to back up after completed sessions</string>
+    <string name="plan_reminder_off">Off</string>
     <string name="plan_plan_json_is_just_your_routine">Plan JSON is just your routine. A full backup also includes your log, photos, personal guides and preferences. Copy the backup off this phone to protect against losing it.</string>
     <string name="plan_workouts_and_photos_stay_inside_this">Workouts and photos stay inside this app. There is no account or cloud sync. Export a backup before changing phones or uninstalling.</string>
     <string name="plan_export_backup_with_photos">Export backup with photos</string>
@@ -176,6 +177,12 @@
     <string name="catalog_scheduled">Scheduled: %1$s</string>
     <string name="catalog_previously_done">Previously done</string>
     <string name="catalog_custom">Custom</string>
+    <string name="catalog_scope_my_exercises">My exercises</string>
+    <string name="catalog_scope_all_exercises">All exercises</string>
+    <string name="catalog_scope_scheduled">Scheduled</string>
+    <string name="catalog_scope_previously_done">Previously done</string>
+    <string name="catalog_filter_all_equipment">All equipment</string>
+    <string name="catalog_filter_all_muscles">All muscles</string>
     <string name="catalog_your_saved_name">Your saved name: %1$s</string>
     <string name="catalog_also_called">Also called: %1$s</string>
     <string name="catalog_no_matches_in_this_view">No matches in this view</string>

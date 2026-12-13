@@ -38,11 +38,11 @@ import com.steadygym.model.*
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.catalog_search_name_or_alias)) }, trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, stringResource(R.string.catalog_clear_search)) } }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("My exercises", "All exercises", "Scheduled", "Previously done").forEach { label -> FilterChip(scope == label, onClick = { scope = label }, label = { Text(label) }) }
+            listOf("My exercises", "All exercises", "Scheduled", "Previously done").forEach { label -> FilterChip(scope == label, onClick = { scope = label }, label = { Text(scopeLabel(label)) }) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CatalogFilter(equipment, listOf("All equipment") + state.catalogItems.map { it.definition.equipment }.distinct().sorted(), Modifier.weight(1f)) { equipment = it }
-            CatalogFilter(muscle, listOf("All muscles") + state.catalogItems.flatMap { it.definition.muscles }.distinct().sorted(), Modifier.weight(1f)) { muscle = it }
+            CatalogFilter(equipment, listOf("All equipment") + state.catalogItems.map { it.definition.equipment }.distinct().sorted(), Modifier.weight(1f), label = { filterLabel(it) }) { equipment = it }
+            CatalogFilter(muscle, listOf("All muscles") + state.catalogItems.flatMap { it.definition.muscles }.distinct().sorted(), Modifier.weight(1f), label = { filterLabel(it) }) { muscle = it }
         }
         Text("${rows.size} ${if (rows.size == 1) stringResource(R.string.catalog_result) else stringResource(R.string.catalog_results)} · ${if (scope == "My exercises") stringResource(R.string.catalog_scheduled_previously_done_or_custom) else stringResource(R.string.catalog_aliases_included_in_search)}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
         LazyColumn(Modifier.weight(1f).testTag("catalogList"), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
@@ -78,12 +78,33 @@ import com.steadygym.model.*
     if (creating) CustomExerciseDialog(query, state, vm, busy, { creating = false }) { item -> creating = false; onSelect(item) }
 }
 
-@Composable fun CatalogFilter(value: String, choices: List<String>, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
+/**
+ * A drop-down of [choices]. The strings are lookup keys (and, for equipment and muscles, catalogue data), so they are
+ * what [onChange] receives; [label] only decides what is shown for each one.
+ */
+@Composable fun CatalogFilter(value: String, choices: List<String>, modifier: Modifier = Modifier,
+    label: @Composable (String) -> String = { it.dayLabel() }, onChange: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) { Text(value.dayLabel(), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium); Icon(Icons.Outlined.ExpandMore, null, Modifier.size(18.dp)) }
-        DropdownMenu(open, onDismissRequest = { open = false }) { choices.forEach { choice -> DropdownMenuItem(text = { Text(choice.dayLabel()) }, onClick = { onChange(choice); open = false }) } }
+        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) { Text(label(value), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium); Icon(Icons.Outlined.ExpandMore, null, Modifier.size(18.dp)) }
+        DropdownMenu(open, onDismissRequest = { open = false }) { choices.forEach { choice -> DropdownMenuItem(text = { Text(label(choice)) }, onClick = { onChange(choice); open = false }) } }
     }
+}
+
+/** Display text for the catalogue scope keys that [ExerciseCatalog.search] compares against. */
+@Composable private fun scopeLabel(key: String): String = when (key) {
+    "My exercises" -> stringResource(R.string.catalog_scope_my_exercises)
+    "All exercises" -> stringResource(R.string.catalog_scope_all_exercises)
+    "Scheduled" -> stringResource(R.string.catalog_scope_scheduled)
+    "Previously done" -> stringResource(R.string.catalog_scope_previously_done)
+    else -> key
+}
+
+/** Display text for an equipment or muscle filter entry. Only the "All ..." entries are UI text; the rest is catalogue data. */
+@Composable private fun filterLabel(choice: String): String = when (choice) {
+    "All equipment" -> stringResource(R.string.catalog_filter_all_equipment)
+    "All muscles" -> stringResource(R.string.catalog_filter_all_muscles)
+    else -> choice.dayLabel()
 }
 
 @Composable fun CatalogDetail(item: CatalogItem, state: GymState, vm: GymViewModel, busy: Boolean,
