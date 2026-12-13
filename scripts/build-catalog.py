@@ -7,10 +7,13 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-upstream = json.loads((ROOT / 'catalog/upstream-exercises.json').read_text())
-plan = json.loads((ROOT / 'app/src/main/assets/starter_plan.json').read_text())
+# Explicit UTF-8 and LF keep the output byte-identical on every platform. Python's
+# defaults follow the OS (a legacy codepage and CRLF on Windows), which made the
+# checked-in catalogue look modified after a rebuild even when nothing had changed.
+upstream = json.loads((ROOT / 'catalog/upstream-exercises.json').read_text(encoding='utf-8'))
+plan = json.loads((ROOT / 'app/src/main/assets/starter_plan.json').read_text(encoding='utf-8'))
 starter = {e['id']: e for w in plan['workouts'] for e in w['exercises']}
-videos = json.loads((ROOT / 'app/src/main/assets/video_guides.json').read_text())
+videos = json.loads((ROOT / 'app/src/main/assets/video_guides.json').read_text(encoding='utf-8'))
 matches = {
     'Leverage_Chest_Press': 'machine_chest_press',
     'Incline_Dumbbell_Press': 'incline_dumbbell_press',
@@ -106,5 +109,6 @@ assert len({r['id'] for r in rows}) == len(rows)
 assert set(matches) <= {e['id'] for e in upstream}
 assert all(len(r['id']) <= 100 for r in rows)
 target=ROOT / 'app/src/main/assets/exercise_catalog.json'
-target.write_text(json.dumps(sorted(rows,key=lambda e:e['name'].lower()),ensure_ascii=False,indent=2)+'\n')
+with open(target, 'w', encoding='utf-8', newline='\n') as out:
+    out.write(json.dumps(sorted(rows,key=lambda e:e['name'].lower()),ensure_ascii=False,indent=2)+'\n')
 print(f'{len(rows)} catalogue entries; {len(matches)} original-plan identities reused.')
