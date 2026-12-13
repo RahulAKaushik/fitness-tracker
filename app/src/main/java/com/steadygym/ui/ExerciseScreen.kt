@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import coil.compose.AsyncImage
 import com.steadygym.GymViewModel
 import com.steadygym.model.*
@@ -59,7 +60,7 @@ import java.io.File
     val guides = remember { JSONObject(context.assets.open("video_guides.json").bufferedReader().use { it.readText() }) }
     val video = alternative?.videoUrl ?: if (alternative == null) exercise.videoUrl ?: guides.optString(exercise.id).takeIf { it.isNotBlank() } else null
     fun openLink(url: String) {
-        try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        try { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
         catch (_: Exception) { vm.message.value = "No app could open this link. Install a browser or YouTube." }
     }
     LazyColumn(Modifier.fillMaxSize().imePadding().testTag("exerciseList"), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {

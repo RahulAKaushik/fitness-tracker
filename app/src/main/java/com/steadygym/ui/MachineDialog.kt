@@ -1,6 +1,5 @@
 package com.steadygym.ui
 
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -13,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import coil.compose.AsyncImage
 import com.steadygym.GymViewModel
 import com.steadygym.model.Machine
@@ -32,7 +32,7 @@ import java.io.File
             Text("Give this setup a name you’ll recognize. Its weights and reps are tracked separately.")
             OutlinedTextField(name, { if (it.length <= 100) name = it }, label = { Text("Machine name") }, placeholder = { Text("e.g. Chest press by the window") }, singleLine = true)
             OutlinedTextField(notes, { if (it.length <= 2000) notes = it }, label = { Text("Setup notes (optional)") }, placeholder = { Text("Seat 4 · neutral handles") }, minLines = 2)
-            val image = photo?.let { Uri.parse(it) } ?: existing?.photo?.let { File(vm.repository.photoDir, it) }
+            val image = photo?.toUri() ?: existing?.photo?.let { File(vm.repository.photoDir, it) }
             if (image != null) AsyncImage(image, "Machine photo preview", Modifier.fillMaxWidth().height(160.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(enabled = !busy, onClick = { picker.launch("image/*") }) { Text("Choose photo") }
@@ -46,6 +46,6 @@ import java.io.File
             }
             Text("Photos are copied into the app and stored on this phone.", style = MaterialTheme.typography.bodySmall)
         }
-    }, confirmButton = { TextButton(enabled = !busy && name.isNotBlank(), onClick = { vm.saveMachine(exerciseId, name, notes, photo?.let { Uri.parse(it) }, existing, onSaved) }) { Text("Save machine") } },
+    }, confirmButton = { TextButton(enabled = !busy && name.isNotBlank(), onClick = { vm.saveMachine(exerciseId, name, notes, photo?.toUri(), existing, onSaved) }) { Text("Save machine") } },
         dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Cancel") } })
 }

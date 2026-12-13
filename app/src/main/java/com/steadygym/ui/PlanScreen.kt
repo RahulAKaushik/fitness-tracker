@@ -1,6 +1,5 @@
 package com.steadygym.ui
 
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -14,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.steadygym.BuildConfig
 import com.steadygym.GymViewModel
 import com.steadygym.model.GymState
@@ -74,6 +74,6 @@ import java.time.LocalDate
     }, confirmButton = { TextButton(enabled = !busy, onClick = { vm.rollbackPlan(); rollback = false }) { Text("Restore routine") } }, dismissButton = { TextButton(onClick = { rollback = false }) { Text("Cancel") } })
     restoreUri?.let { uri -> AlertDialog(onDismissRequest = { restoreUri = null }, title = { Text("Restore this backup?") },
         text = { Text("This replaces all current workouts, machines and the plan with the contents of the backup. Export your current data first if you want to keep it.") },
-        confirmButton = { TextButton(enabled = !busy, onClick = { vm.restoreBackup(Uri.parse(uri)); restoreUri = null }) { Text("Replace and restore") } },
+        confirmButton = { TextButton(enabled = !busy, onClick = { vm.restoreBackup(uri.toUri()); restoreUri = null }) { Text("Replace and restore") } },
         dismissButton = { TextButton(onClick = { restoreUri = null }) { Text("Cancel") } }) }
 }

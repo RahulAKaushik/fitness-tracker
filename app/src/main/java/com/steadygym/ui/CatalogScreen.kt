@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.steadygym.GymViewModel
 import com.steadygym.model.*
 
@@ -90,7 +91,7 @@ import com.steadygym.model.*
     var recordId by rememberSaveable(item.definition.id) { mutableStateOf(item.exercise.id) }
     val selected = item.records.firstOrNull { it.id == recordId } ?: item.exercise
     val sets = state.sets.filter { it.exerciseId in item.relatedIds }
-    fun video(url: String) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.onFailure { vm.message.value = "No browser could open this link." } }
+    fun video(url: String) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }.onFailure { vm.message.value = "No browser could open this link." } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { PageTitle(item.definition.equipment, item.definition.name, (item.definition.muscles + item.definition.category).joinToString(" · ")) }
         if (item.definition.aliases.isNotEmpty()) item { Text("Also called: ${item.definition.aliases.joinToString()}", style = MaterialTheme.typography.bodyMedium) }

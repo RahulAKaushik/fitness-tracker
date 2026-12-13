@@ -1,7 +1,6 @@
 package com.steadygym.ui
 
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
@@ -14,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.steadygym.GymViewModel
 import com.steadygym.model.*
 
@@ -33,7 +33,7 @@ import com.steadygym.model.*
                 }
             }
             guide?.url?.takeIf { it.isNotBlank() }?.let { url ->
-                Button(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.onFailure { vm.message.value = "No app could open this link. Install a browser or YouTube." } }, modifier = Modifier.fillMaxWidth()) { Text("Open my video") }
+                Button(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }.onFailure { vm.message.value = "No app could open this link. Install a browser or YouTube." } }, modifier = Modifier.fillMaxWidth()) { Text("Open my video") }
             }
             TextButton(enabled = !busy, onClick = { editing = true }) { Text(if (guide == null) "Add my guide" else "Edit my guide") }
         }

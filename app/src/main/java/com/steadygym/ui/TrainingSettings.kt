@@ -2,7 +2,6 @@ package com.steadygym.ui
 
 import android.Manifest
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.steadygym.GymViewModel
@@ -52,7 +52,7 @@ import com.steadygym.model.*
             }
             if (!exact && Build.VERSION.SDK_INT >= 31) {
                 Text("Android may delay alerts unless precise alarms are allowed. The visible countdown still ends on time.", style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = { open(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))) }) { Text("Allow precise rest alerts") }
+                TextButton(onClick = { open(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri())) }) { Text("Allow precise rest alerts") }
             } else Text("Precise alarms are allowed. Sound and vibration follow your Android notification settings.", style = MaterialTheme.typography.bodySmall)
         }
     }
