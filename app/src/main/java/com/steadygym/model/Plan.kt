@@ -44,7 +44,7 @@ object PlanParser {
                     require(p.getDouble("working_sets") == sets.toDouble() && p.getDouble("rest_seconds") == rest.toDouble()) { "$id: sets and rest must be whole numbers." }
                     val alternatives = e.optJSONArray("alternatives").objects().map { a ->
                         val name = a.requiredText("name")
-                        val aid = a.optString("id").ifBlank { "${id}_alt_${name.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), "_").trim('_')}" }
+                        val aid = alternativeId(id, a)
                         require(aid != id && aid.matches(Regex("[a-zA-Z0-9_-]{1,200}"))) { "Invalid alternative ID for $name." }
                         Alternative(aid, name, listOf(a.optString("reason"), a.optString("notes")).filter { it.isNotBlank() }.joinToString("\n"), video(a))
                     }
@@ -73,6 +73,10 @@ object PlanParser {
             throw IllegalArgumentException(e.message ?: "Invalid plan JSON. Check the export format.", e)
         }
     }
+
+    /** The id of an alternative: the one the plan gives it, or one made from the exercise id and the alternative's name. */
+    fun alternativeId(exerciseId: String, alternative: JSONObject): String =
+        alternative.optString("id").ifBlank { "${exerciseId}_alt_${alternative.optString("name").trim().lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), "_").trim('_')}" }
 
     private fun video(obj: JSONObject): String? = obj.optString("video_url").takeIf { it.isNotBlank() }?.also {
         val uri = URI(it)

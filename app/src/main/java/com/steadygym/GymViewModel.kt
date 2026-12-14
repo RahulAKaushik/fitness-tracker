@@ -65,6 +65,11 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     fun rollbackPlan() = run("Previous routine restored. Workout records are unchanged.") { repository.rollbackPlan() }
     fun editSession(id: String, expected: String, draft: String, skipped: Set<String>, done: () -> Unit) =
         run("This session updated. Your weekly routine is unchanged.", done) { repository.editSession(id, expected, draft, skipped) }
+    /** See [com.steadygym.data.GymRepository.addAlternative]. */
+    fun addAlternative(day: String, slotId: String, alternative: org.json.JSONObject, toRoutine: Boolean, sessionId: String?, done: () -> Unit) {
+        val saved = when { toRoutine && sessionId != null -> "Alternative added to your routine and this workout."; toRoutine -> "Alternative added to your routine."; else -> "Alternative added for this workout only." }
+        run(saved, done) { repository.addAlternative(day, slotId, alternative, toRoutine, sessionId) }
+    }
     fun reopenSession(id: String, done: () -> Unit) = run("Workout reopened.", done) { repository.reopenSession(id) }
 
 

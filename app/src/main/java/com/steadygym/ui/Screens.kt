@@ -10,8 +10,13 @@ import androidx.compose.runtime.saveable.listSaver
  * shows current data from the view model rather than a copy.
  */
 sealed interface Screen {
-    /** An exercise of a weekday's workout. While that day is being trained, its session snapshot is shown. */
-    data class ExercisePage(val day: String, val exerciseId: String) : Screen
+    /**
+     * An exercise of a weekday's workout. While that day is being trained, its session snapshot is shown.
+     * [variant] is an alternative of that exercise to start on, for example the one that was just added.
+     */
+    data class ExercisePage(val day: String, val exerciseId: String, val variant: String? = null) : Screen
+    /** Choosing a library exercise to offer as an alternative to [exerciseId]; opened from its [ExercisePage]. */
+    data class AlternativePage(val day: String, val exerciseId: String) : Screen
     /** A library entry. */
     data class CatalogPage(val itemId: String) : Screen
     /** One saved record of a library entry, opened from [CatalogPage]. */
@@ -32,7 +37,8 @@ private const val SEPARATOR = '\u001F'
 
 /** One line of text per page. Absent values are empty strings; none of the stored values can be empty. */
 internal fun Screen.encode(): String = when (this) {
-    is Screen.ExercisePage -> listOf("exercise", day, exerciseId)
+    is Screen.ExercisePage -> listOf("exercise", day, exerciseId, variant.orEmpty())
+    is Screen.AlternativePage -> listOf("alternative", day, exerciseId)
     is Screen.CatalogPage -> listOf("catalog", itemId)
     is Screen.SavedEntryPage -> listOf("entry", itemId, entryId)
     is Screen.SessionPage -> listOf("session", sessionId)
@@ -44,7 +50,8 @@ internal fun decodeScreen(text: String): Screen? {
     val part = text.split(SEPARATOR)
     fun at(i: Int) = part.getOrNull(i)?.takeIf { it.isNotEmpty() }
     return when (part.firstOrNull()) {
-        "exercise" -> Screen.ExercisePage(at(1) ?: return null, at(2) ?: return null)
+        "exercise" -> Screen.ExercisePage(at(1) ?: return null, at(2) ?: return null, at(3))
+        "alternative" -> Screen.AlternativePage(at(1) ?: return null, at(2) ?: return null)
         "catalog" -> Screen.CatalogPage(at(1) ?: return null)
         "entry" -> Screen.SavedEntryPage(at(1) ?: return null, at(2) ?: return null)
         "session" -> Screen.SessionPage(at(1) ?: return null)

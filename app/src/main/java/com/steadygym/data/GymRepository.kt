@@ -122,6 +122,22 @@ class GymRepository(private val context: Context) {
         require(skipped.all { id -> workout.exercises.any { it.id == id } }) { "Invalid skipped exercise." }
         db.update("sessions", values("label" to workout.label, "working_json" to raw, "skipped" to JSONArray(skipped.toList()).toString()), "id=?", arrayOf(id))
     }
+    /**
+     * Offers [alternative] as a replacement for exercise [slotId] of [day]. [toRoutine] saves it in the weekly routine,
+     * so it is there in future workouts; [sessionId] (an unfinished workout of that day) adds it to that workout's own
+     * copy of the plan, which the routine does not reach. Both happen together or not at all. Existing sets, machines
+     * and every other exercise are untouched.
+     */
+    fun addAlternative(day: String, slotId: String, alternative: JSONObject, toRoutine: Boolean, sessionId: String?) = transaction {
+        require(toRoutine || sessionId != null) { "Choose where to save the alternative." }
+        if (toRoutine) importPlan(PlanEditor.withAlternative(currentPlanRaw(), day, slotId, alternative))
+        if (sessionId != null) {
+            val session = sessionById(sessionId) ?: throw IllegalArgumentException("This workout no longer exists.")
+            require(session.endedAt == null && session.day == day) { "This workout has ended." }
+            db.update("sessions", values("working_json" to PlanEditor.withAlternative(session.currentPlanJson, day, slotId, alternative)), "id=?", arrayOf(sessionId))
+        }
+    }
+
     fun reopenSession(id: String) = transaction {
         require(activeSessionId() == null) { "Finish your current workout before reopening another." }
         require(db.update("sessions", values("ended" to null), "id=? AND ended IS NOT NULL", arrayOf(id)) == 1) { "Workout cannot be reopened." }

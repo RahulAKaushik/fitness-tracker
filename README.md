@@ -9,6 +9,7 @@ The repository includes a neutral **example routine**, not a person's training r
 - Import/export a complete weekly routine, preview changes and restore the previous routine.
 - Edit, reorder and replace exercises; move or swap recurring workout days.
 - Edit a single session without changing the weekly routine; skip exercises and reopen a finished session.
+- Give any exercise alternatives from the library (in the routine editor, in the this-session editor, or on the spot from the exercise screen) and swap to one when a machine is busy. Sets logged on an alternative keep counting for the original exercise's place in the workout, while machines and history stay with the exercise actually done.
 - Browse 883 offline exercise entries, aliases and personal/scheduled/previously performed views.
 - Record kg and reps per set, use repeat/Undo, and save machine photos and setup notes. Remove a machine you no longer use; if it has logged sets you choose whether they move to another machine, to free weights, or are deleted. An exercise starts on the machine you last used for it (see `MachineDefaults`), not on free weights.
 - Save personal technique checklists and preferred video links independently of imported plans.
@@ -100,7 +101,7 @@ Paths beginning with `model/`, `data/`, `ui/` or a Kotlin filename in this table
 2. **Exercise identity:** preserve existing exercise and machine IDs. Similar names do not prove that two movements or machine loads are comparable. Alias discovery must not silently merge historical records. A machine's sets are moved or deleted only when the person chooses so while removing it (`GymRepository.removeMachine`, one transaction), never as a side effect.
 3. **Storage changes:** increment the SQLite schema version and implement an additive migration. Test populated old databases, not only new installations. Do not drop/recreate production tables to implement an upgrade.
 4. **Backups:** update export and restore together when adding persisted fields. Maintain supported older formats, validate before replacing live data, and test photo round trips and malformed archives.
-5. **Session changes:** weekly edits must not rewrite active/historical snapshots. Session-only edits preserve the original snapshot and existing sets. Retain the single-active-session invariant.
+5. **Session changes:** weekly edits must not rewrite active/historical snapshots. Session-only edits preserve the original snapshot and existing sets. Adding an alternative from the exercise screen (`GymRepository.addAlternative`) writes the routine and the running session together or not at all. Retain the single-active-session invariant.
 6. **Dependencies/toolchains:** versions live in the root build file, `app/build.gradle.kts` and `gradle/wrapper/gradle-wrapper.properties`. Update related versions together, preserve wrapper checksum verification, and rerun build/tests/lint before opening a PR.
 
 Current versions are **database schema 3**, **backup format 3** (reads 1–3), and **plan schema major version 1**. The app version is `1.2.0`, version code `3`.

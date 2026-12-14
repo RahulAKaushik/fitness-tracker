@@ -38,6 +38,38 @@ object PlanEditor {
         .put("prescription", prescription(e.prescription))
         .put("alternatives", JSONArray(e.alternatives.map { a -> JSONObject().put("id", a.id).put("name", a.name).put("notes", a.notes).put("video_url", a.videoUrl ?: "") }))
 
+    /** A library entry as stored in a routine, where it is offered as a replacement for another exercise. */
+    fun alternative(e: Exercise): JSONObject = JSONObject().put("id", e.id).put("name", e.name)
+        .put("notes", e.cues).put("video_url", e.videoUrl ?: "")
+
+    /** Copy of the exercise JSON with [alternative] added. Alternatives never repeat, and none is the exercise itself. */
+    fun addAlternative(exercise: JSONObject, alternative: JSONObject): JSONObject {
+        val parent = exercise.getString("id")
+        val id = PlanParser.alternativeId(parent, alternative)
+        require(id != parent) { "That is already this exercise." }
+        val existing = exercise.optJSONArray("alternatives").objects()
+        require(existing.none { PlanParser.alternativeId(parent, it) == id }) { "That alternative is already added." }
+        return JSONObject(exercise.toString()).put("alternatives", JSONArray(existing + alternative))
+    }
+
+    /** Copy of the exercise JSON without its alternative number [index]. Alternatives are found by position because plans may leave their ids out. */
+    fun removeAlternativeAt(exercise: JSONObject, index: Int): JSONObject {
+        val existing = exercise.optJSONArray("alternatives").objects()
+        require(index in existing.indices) { "That alternative no longer exists." }
+        return JSONObject(exercise.toString()).put("alternatives", JSONArray(existing.filterIndexed { i, _ -> i != index }))
+    }
+
+    /** The routine [raw] with [alternative] added to exercise [exerciseId] of [day]; everything else is left exactly as it was. */
+    fun withAlternative(raw: String, day: String, exerciseId: String, alternative: JSONObject): String {
+        val root = JSONObject(raw)
+        val workout = root.getJSONArray("workouts").objects().firstOrNull { it.getString("day") == day }
+        val exercises = workout?.getJSONArray("exercises").objects()
+        val index = exercises.indexOfFirst { it.getString("id") == exerciseId }
+        require(workout != null && index >= 0) { "That exercise is no longer in this workout." }
+        workout.put("exercises", JSONArray(exercises.toMutableList().also { it[index] = addAlternative(it[index], alternative) }))
+        return root.toString().also { PlanParser.parse(it) }
+    }
+
     fun prescription(p: Prescription): JSONObject = JSONObject().put("working_sets", p.sets).put("reps", p.reps)
         .put("rest_seconds", p.restSeconds).put("per_arm", p.perArm)
 

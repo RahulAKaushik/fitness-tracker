@@ -32,6 +32,10 @@ class WorkoutFlowTest {
             logSet("20", "10")
             addMachine("Machine B")
             logSet("35", "12")
+            // The "Set saved / Undo" snackbar appears a moment after the save and covers the bottom of the list
+            // for a few seconds, so wait until it has shown up and gone again before tapping the set below it.
+            compose.waitUntil(10000) { compose.onAllNodesWithText("Set saved").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(20000) { compose.onAllNodesWithText("Set saved").fetchSemanticsNodes().isEmpty() }
             compose.onNodeWithTag("exerciseList").performScrollToNode(hasContentDescription("Edit set 1"))
             compose.onNodeWithContentDescription("Edit set 1").performClick()
             compose.onAllNodesWithText("Weight · kg").onLast().performTextReplacement("37.5")

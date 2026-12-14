@@ -53,7 +53,7 @@ import java.util.Locale
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            if (top != null && !top.hasOwnTopBar) TopAppBar(title = { Text(if (top is Screen.SessionPage) stringResource(R.string.app_workout_details) else stringResource(R.string.app_exercise)) }, navigationIcon = {
+            if (top != null && !top.hasOwnTopBar) TopAppBar(title = { Text(when (top) { is Screen.SessionPage -> stringResource(R.string.app_workout_details); is Screen.AlternativePage -> stringResource(R.string.alternatives_add_title); else -> stringResource(R.string.app_exercise) }) }, navigationIcon = {
                 IconButton(onClick = { back() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back)) }
             })
         },
@@ -94,7 +94,21 @@ import java.util.Locale
                     val plan = if (s.active?.day == top.day && tab == 0) activePlan else s.plan
                     val workout = plan?.workouts?.firstOrNull { it.day == top.day }
                     val exercise = workout?.exercises?.firstOrNull { it.id == top.exerciseId }
-                    if (exercise != null) key(exercise.id, workout.day, tab) { ExerciseScreen(exercise, workout, s, vm, busy, canLog = tab == 0) }
+                    if (exercise != null) key(exercise.id, workout.day, tab) {
+                        ExerciseScreen(exercise, workout, s, vm, busy, canLog = tab == 0, initialVariant = top.variant,
+                            onAddAlternative = { open(Screen.AlternativePage(workout.day, exercise.id)) })
+                    }
+                    else LaunchedEffect(top) { back() }
+                }
+                is Screen.AlternativePage -> {
+                    val plan = if (s.active?.day == top.day && tab == 0) activePlan else s.plan
+                    val workout = plan?.workouts?.firstOrNull { it.day == top.day }
+                    val exercise = workout?.exercises?.firstOrNull { it.id == top.exerciseId }
+                    if (exercise != null) AlternativePicker(exercise, workout, s, vm, busy, sessionId = s.active?.takeIf { it.day == top.day && tab == 0 }?.id) { added ->
+                        // Back to the exercise it was opened from, already on the new alternative.
+                        val below = stack.getOrNull(stack.lastIndex - 1)
+                        stack = if (below is Screen.ExercisePage && below.exerciseId == top.exerciseId) stack.dropLast(2) + below.copy(variant = added) else stack.dropLast(1)
+                    }
                     else LaunchedEffect(top) { back() }
                 }
                 is Screen.CatalogPage -> {

@@ -31,16 +31,20 @@ import org.json.JSONObject
 import java.io.File
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable fun ExerciseScreen(exercise: Exercise, workout: Workout, state: GymState, vm: GymViewModel, busy: Boolean, canLog: Boolean) {
+/**
+ * [initialVariant] is the alternative to start on (the one just added, for instance). [onAddAlternative] opens the picker
+ * for a new alternative; it is null where alternatives cannot be added, such as a saved library entry.
+ */
+@Composable fun ExerciseScreen(exercise: Exercise, workout: Workout, state: GymState, vm: GymViewModel, busy: Boolean, canLog: Boolean,
+    initialVariant: String? = null, onAddAlternative: (() -> Unit)? = null) {
     val context = LocalContext.current
     var showGuide by rememberSaveable { mutableStateOf(!canLog) }
     val active = state.active
     val lastSlot = state.sets.lastOrNull { it.slotId == exercise.id && it.sessionId == active?.id }
-    var variant by rememberSaveable { mutableStateOf(lastSlot?.exerciseId ?: exercise.id) }
+    var variant by rememberSaveable { mutableStateOf(initialVariant ?: lastSlot?.exerciseId ?: exercise.id) }
     val alternative = exercise.alternatives.firstOrNull { it.id == variant }
     val exerciseId = alternative?.id ?: exercise.id
     val name = alternative?.name ?: exercise.name
-    var alternativesOpen by remember { mutableStateOf(false) }
     var machineOpen by remember { mutableStateOf(false) }
     var machineId by rememberSaveable(exerciseId) { mutableStateOf(MachineDefaults.preselected(exerciseId, state.machines, state.sets, active?.id)) }
     val machines = state.machines.filter { it.exerciseId == exerciseId }
@@ -83,15 +87,18 @@ import java.io.File
                 FilterChip(selected = showGuide, onClick = { showGuide = true }, label = { Text(stringResource(R.string.exercise_technique_video)) })
             }
         }
-        if (exercise.alternatives.isNotEmpty()) item {
-            Box {
-                OutlinedButton(onClick = { alternativesOpen = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.SwapHoriz, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.exercise_choose_exercise_variation)) }
-                DropdownMenu(expanded = alternativesOpen, onDismissRequest = { alternativesOpen = false }) {
-                    DropdownMenuItem(text = { Text(exercise.name) }, onClick = { variant = exercise.id; alternativesOpen = false })
-                    exercise.alternatives.forEach { a -> DropdownMenuItem(text = { Text(a.name) }, onClick = { variant = a.id; alternativesOpen = false }) }
+        if (exercise.alternatives.isNotEmpty() || onAddAlternative != null) item {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionTitle(stringResource(R.string.exercise_swap_title))
+                    Text(stringResource(R.string.exercise_swap_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = alternative == null, onClick = { variant = exercise.id }, label = { Text(exercise.name) })
+                        exercise.alternatives.forEach { a -> FilterChip(selected = alternative?.id == a.id, onClick = { variant = a.id }, label = { Text(a.name) }) }
+                        if (onAddAlternative != null) AssistChip(onClick = onAddAlternative, enabled = !busy, label = { Text(stringResource(R.string.exercise_add_alternative)) }, leadingIcon = { Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)) })
+                    }
                 }
             }
-            Text(stringResource(R.string.exercise_alternatives_replace_this_exercise_they_have), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (showGuide) item { PersonalGuideCard(exerciseId, state, vm, busy) }
         if (showGuide) item {

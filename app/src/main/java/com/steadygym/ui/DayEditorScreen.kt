@@ -40,6 +40,7 @@ import org.json.JSONObject
     var draft by rememberSaveable { mutableStateOf(original) }
     var target by rememberSaveable { mutableStateOf(source) }
     var picker by rememberSaveable { mutableIntStateOf(-2) } // -2 closed, -1 add, >=0 replace
+    var altFor by rememberSaveable { mutableIntStateOf(-1) } // the exercise a new alternative is being chosen for, or -1
     var pending by rememberSaveable { mutableStateOf(seed) }
     var pendingIndex by rememberSaveable { mutableIntStateOf(-1) }
     var discard by rememberSaveable { mutableStateOf(false) }
@@ -52,9 +53,9 @@ import org.json.JSONObject
     val destination = state.plan.workouts.firstOrNull { it.day == target && target != source }
     val modified = draft != original || target != source || skippedRaw != initialSkipped
     fun change(block: (JSONObject) -> Unit) { val next = JSONObject(draft); block(next); draft = next.toString(); error = null }
-    fun close() { if (picker != -2) picker = -2 else if (modified) discard = true else onClose() }
+    fun close() { if (picker != -2) picker = -2 else if (altFor >= 0) altFor = -1 else if (modified) discard = true else onClose() }
     BackHandler { if (!busy) close() }
-    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), topBar = { TopAppBar(windowInsets = WindowInsets(0, 0, 0, 0), title = { Text(if (picker != -2) stringResource(R.string.editor_choose_exercise) else if (sessionId != null) stringResource(R.string.editor_edit_this_session) else stringResource(R.string.editor_title_edit_day, source.dayLabel()), maxLines = 1, overflow = TextOverflow.Ellipsis) }, navigationIcon = {
+    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), topBar = { TopAppBar(windowInsets = WindowInsets(0, 0, 0, 0), title = { Text(if (picker != -2) stringResource(R.string.editor_choose_exercise) else if (altFor >= 0) stringResource(R.string.editor_choose_alternative) else if (sessionId != null) stringResource(R.string.editor_edit_this_session) else stringResource(R.string.editor_title_edit_day, source.dayLabel()), maxLines = 1, overflow = TextOverflow.Ellipsis) }, navigationIcon = {
         IconButton(enabled = !busy, onClick = { close() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, if (sessionId != null) stringResource(R.string.editor_close_session_editor) else stringResource(R.string.editor_close_day_editor)) }
     }, actions = {
         if (picker == -2) TextButton(enabled = !busy && rows.isNotEmpty(), onClick = {
@@ -70,6 +71,17 @@ import org.json.JSONObject
                 val ids = rows.filterIndexed { i, _ -> i != picker }.map { it.getString("id") }.toSet()
                 CatalogBrowser(state, vm, busy, picking = true, excludedIds = ids) { item ->
                     pending = PlanEditor.exercise(item.exercise).toString(); pendingIndex = picker; picker = -2
+                }
+            } else if (altFor >= 0) {
+                val row = rows.getOrNull(altFor)
+                // Nothing already in this workout can be offered, nor an alternative the exercise already has.
+                val own = row?.let { r -> r.optJSONArray("alternatives").objects().map { PlanParser.alternativeId(r.getString("id"), it) } }.orEmpty()
+                val taken = rows.map { it.getString("id") }.toSet() + own
+                CatalogBrowser(state, vm, busy, picking = true, excludedIds = taken) { item ->
+                    val target = altFor
+                    altFor = -1
+                    try { change { d -> val list = rows.toMutableList(); list[target] = PlanEditor.addAlternative(rows[target], PlanEditor.alternative(item.exercise)); d.put("exercises", JSONArray(list)) } }
+                    catch (e: Exception) { error = e.message }
                 }
             } else LazyColumn(Modifier.fillMaxSize().imePadding().testTag("dayEditorList"), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 item {
@@ -116,6 +128,17 @@ import org.json.JSONObject
                                 IconButton(enabled = !busy && index < rows.lastIndex, onClick = { change { val list = rows.toMutableList(); java.util.Collections.swap(list, index, index + 1); it.put("exercises", JSONArray(list)) } }) { Icon(Icons.Outlined.ArrowDownward, stringResource(R.string.editor_move_down, e.getString("name")), Modifier.size(18.dp)) }
                                 IconButton(enabled = !busy, onClick = { change { it.put("exercises", JSONArray(rows.filterIndexed { i, _ -> i != index })) } }) { Icon(Icons.Outlined.DeleteOutline, stringResource(R.string.editor_remove, e.getString("name")), Modifier.size(18.dp)) }
                             }
+                            val alternatives = e.optJSONArray("alternatives").objects()
+                            if (alternatives.isNotEmpty()) Text(stringResource(R.string.editor_alternatives_count, alternatives.size.toString()), style = MaterialTheme.typography.labelLarge)
+                            alternatives.forEachIndexed { altIndex, a ->
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(a.optString("name"), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                                    IconButton(enabled = !busy, onClick = { change { val list = rows.toMutableList(); list[index] = PlanEditor.removeAlternativeAt(rows[index], altIndex); it.put("exercises", JSONArray(list)) } }) {
+                                        Icon(Icons.Outlined.Close, stringResource(R.string.editor_remove_alternative, a.optString("name")), Modifier.size(18.dp))
+                                    }
+                                }
+                            }
+                            TextButton(enabled = !busy, onClick = { altFor = index }) { Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.editor_add_alternative)) }
                         }
                     }
                 }

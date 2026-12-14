@@ -14,6 +14,8 @@ import org.junit.Test
 class ScreenStackTest {
     private val everyKind = listOf(
         Screen.ExercisePage("monday", "machine_chest_press"),
+        Screen.ExercisePage("monday", "machine_chest_press", variant = "goblet_squat"),
+        Screen.AlternativePage("monday", "machine_chest_press"),
         Screen.CatalogPage("barbell_curl"),
         Screen.SavedEntryPage("barbell_curl", "my_curl"),
         Screen.SessionPage("0b6f3c1e-6f0e-4d0b-9a55-1f5e3a0c9b11"),
@@ -39,9 +41,14 @@ class ScreenStackTest {
         assertEquals(listOf(Screen.CatalogPage("a"), Screen.SessionPage("b")), ScreenStackSaver.restore(saved))
     }
 
+    @Test fun anExercisePageSavedWithoutAVariantStillReads() {
+        assertEquals(Screen.ExercisePage("monday", "x"), decodeScreen("exercise\u001Fmonday\u001Fx"))
+    }
+
     @Test fun onlyTheEditorBringsItsOwnTopBar() {
         assertTrue(Screen.EditorPage("monday").hasOwnTopBar)
         assertFalse(Screen.ExercisePage("monday", "x").hasOwnTopBar)
+        assertFalse(Screen.AlternativePage("monday", "x").hasOwnTopBar)
         assertFalse(Screen.CatalogPage("x").hasOwnTopBar)
         assertFalse(Screen.SavedEntryPage("x", "y").hasOwnTopBar)
         assertFalse(Screen.SessionPage("x").hasOwnTopBar)
