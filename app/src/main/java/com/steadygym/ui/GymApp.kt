@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,9 +59,13 @@ import java.util.Locale
             })
         },
         bottomBar = {
-            Column(Modifier.navigationBarsPadding()) {
+            // Above the keyboard while typing (the larger of the keyboard and the system navigation bar), so the rest
+            // timer stays visible and the content above ends exactly where this bar starts, with no gap. The tabs
+            // step aside while the keyboard is open to leave room to type.
+            val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+            Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))) {
             if (s?.active != null) RestBar(vm.timer)
-            if (top == null) NavigationBar(windowInsets = WindowInsets(0, 0, 0, 0), containerColor = MaterialTheme.colorScheme.surface) {
+            if (top == null && !keyboardOpen) NavigationBar(windowInsets = WindowInsets(0, 0, 0, 0), containerColor = MaterialTheme.colorScheme.surface) {
                 val labels = listOf(stringResource(R.string.app_workout), stringResource(R.string.app_exercises), stringResource(R.string.app_history), stringResource(R.string.app_plan))
                 val icons = listOf(Icons.Outlined.FitnessCenter, Icons.AutoMirrored.Outlined.MenuBook, Icons.Outlined.History, Icons.Outlined.Tune)
                 labels.forEachIndexed { index, label -> NavigationBarItem(selected = tab == index, onClick = { tab = index }, icon = { Icon(icons[index], null) }, label = { Text(label) }) }

@@ -72,7 +72,7 @@ import java.io.File
         try { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
         catch (_: Exception) { vm.message.value = noAppForLink }
     }
-    LazyColumn(Modifier.fillMaxSize().imePadding().testTag("exerciseList"), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("exerciseList"), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         item {
             PageTitle(workout.label, name)
             Spacer(Modifier.height(16.dp))

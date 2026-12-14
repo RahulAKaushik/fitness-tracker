@@ -83,7 +83,7 @@ import org.json.JSONObject
                     try { change { d -> val list = rows.toMutableList(); list[target] = PlanEditor.addAlternative(rows[target], PlanEditor.alternative(item.exercise)); d.put("exercises", JSONArray(list)) } }
                     catch (e: Exception) { error = e.message }
                 }
-            } else LazyColumn(Modifier.fillMaxSize().imePadding().testTag("dayEditorList"), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            } else LazyColumn(Modifier.fillMaxSize().testTag("dayEditorList"), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 item {
                     Text(if (sessionId != null) stringResource(R.string.editor_for_this_visit_only) else stringResource(R.string.editor_change_your_routine), style = MaterialTheme.typography.headlineSmall)
                     Text(if (sessionId != null) stringResource(R.string.editor_add_replace_reorder_or_skip_exercises) else stringResource(R.string.editor_saved_workouts_and_machine_history_stay), style = MaterialTheme.typography.bodyMedium)

@@ -32,7 +32,7 @@ import com.steadygym.model.*
     var muscle by rememberSaveable { mutableStateOf("All muscles") }
     var creating by rememberSaveable { mutableStateOf(false) }
     val rows = remember(state.catalogItems, query, scope, equipment, muscle) { ExerciseCatalog.search(state.catalogItems, query, scope, equipment, muscle) }
-    Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 20.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(16.dp))
         PageTitle(if (picking) stringResource(R.string.catalog_choose_a_movement) else stringResource(R.string.catalog_your_exercise_library), if (picking) stringResource(R.string.catalog_find_an_exercise) else stringResource(R.string.catalog_familiar_first))
         Spacer(Modifier.height(12.dp))
